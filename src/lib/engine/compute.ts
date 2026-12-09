@@ -10,7 +10,7 @@ export type ComputeResult = { tCO2e: number; factorId: FactorId; factorVersion: 
 /** Thrown when the activity unit cannot be expressed in the factor's unit. */
 export class UnitMismatchError extends Error {
   constructor(unit: Unit, factorUnit: string, factorId: string) {
-    super(`Unit "${unit}" does not fit factor ${factorId} (${factorUnit}); expected a quantity convertible to its denominator.`);
+    super(`Unit "${unit}" does not fit factor ${factorId} (${factorUnit}); expected a quantity in "${factorUnit.split("/")[1]}" or a unit convertible to it.`);
     this.name = "UnitMismatchError";
   }
 }
