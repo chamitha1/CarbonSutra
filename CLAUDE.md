@@ -1,3 +1,9 @@
+## Project context
+
+Read `docs/hackathon-plan.md` first: the brief, rules, ownership map, issue list and timeline.
+
+Never add Co-Authored-By or "Generated with Claude Code" lines to commits or PRs.
+
 ## Agent skills
 
 ### Issue tracker
