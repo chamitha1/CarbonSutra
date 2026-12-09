@@ -99,11 +99,12 @@ export const DocumentStatusSchema = z.enum([
 ]);
 export type DocumentStatus = z.infer<typeof DocumentStatusSchema>;
 
-/** An uploaded bill/receipt/invoice. The file lives in Cloud Storage, never in the repo. */
+/** An uploaded bill/receipt/invoice. The file lives in the private document store, never in the repo. */
 export const SourceDocumentSchema = z.object({
   id: z.string(),
   companyId: z.string(),
   siteId: z.string(),
+  /** Pathname in the private store (see src/lib/storage documentKey), never a URL. */
   storagePath: z.string(),
   fileName: z.string(),
   mimeType: z.string(),

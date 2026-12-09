@@ -11,7 +11,7 @@
  * shareLinks/{token}                   ShareLink      (server-only)
  * extractionCache/{sha256}             cached G1 result for the demo (server-only)
  *
- * Storage: companies/{companyId}/documents/{documentId}/{fileName}
+ * Files are not in Firestore: see src/lib/storage (documentKey) for the private Blob pathname.
  */
 import type { z } from "zod";
 
@@ -37,8 +37,6 @@ export const paths = {
   emissionFactors: () => COLLECTIONS.emissionFactors,
   shareLinks: () => COLLECTIONS.shareLinks,
   extractionCache: () => COLLECTIONS.extractionCache,
-  storageObject: (companyId: string, documentId: string, fileName: string) =>
-    `companies/${companyId}/documents/${documentId}/${fileName}`,
 };
 
 /**
