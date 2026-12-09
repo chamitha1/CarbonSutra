@@ -34,7 +34,11 @@ _TODO diagram._ Next.js 16 (App Router, TypeScript) on Vercel Hobby; Firebase Au
 | Factor | Value | Source |
 |---|---|---|
 | Sri Lanka grid electricity, location-based average (Scope 2) | 0.4242 tCO2/MWh (2023, CO2 only) | SLSEA, *Sri Lanka Energy Balance 2023*, Table 9.1, p. 97 ([PDF](https://energy.gov.lk/images/energy-balance/energy-balance-2023.pdf)). Not the combined-margin factor. |
-| Diesel, petrol, LPG (Scope 1) | _TODO (ticket B1)_ | _TODO_ |
+| Diesel, stationary and mobile (Scope 1) | 2.66155 kgCO2e/L (2026, AR5) | UK DESNZ, *GHG conversion factors 2026*, full set, sheet "Fuels", row 76, 100% mineral diesel ([page](https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2026)) |
+| Petrol, mobile (Scope 1) | 2.35372 kgCO2e/L (2026, AR5) | DESNZ 2026, sheet "Fuels", row 100, 100% mineral petrol |
+| LPG, stationary (Scope 1) | 2.93936 kgCO2e/kg (2026, AR5) | DESNZ 2026, sheet "Fuels", row 35 (2939.36095 per tonne) |
+
+Scope 1 uses DESNZ values as published, not an IPCC 2006 derivation: the IPCC Vol. 2 tables could not be fetched, so no citable NCV and density were ready. The `IPCC_*` factor ids are the shared enum names; each record's basis and source say what the value is. These are UK fuel properties with no Sri Lankan density or bio-blend check. Seed with `npm run seed:factors` (rerunnable; values live in `src/lib/engine/factors.ts`).
 
 Research notes with every citation: [docs/research/factors.md](docs/research/factors.md).
 
