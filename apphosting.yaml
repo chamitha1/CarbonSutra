@@ -1,0 +1,29 @@
+# Firebase App Hosting config. Syntax: docs/research/adk-genai.md §4.
+# Create the secret once:  firebase apphosting:secrets:set GEMINI_API_KEY
+runConfig:
+  minInstances: 0 # set to 1 on demo day to avoid a cold start during judging
+  maxInstances: 2
+
+env:
+  - variable: GEMINI_MODEL
+    value: gemini-3.8-flash # confirmed listed (Stable) on ai.google.dev models page, 2026-12-10
+    availability: [RUNTIME]
+  - variable: GEMINI_API_KEY
+    secret: GEMINI_API_KEY
+    availability: [RUNTIME]
+  # Public Firebase web config (not secrets). Person A fills these in from the console (A0).
+  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
+    value: REPLACE_ME
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+    value: REPLACE_ME
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    value: REPLACE_ME
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+    value: REPLACE_ME
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_APP_ID
+    value: REPLACE_ME
+    availability: [BUILD, RUNTIME]

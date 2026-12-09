@@ -1,0 +1,3 @@
+#!/bin/sh
+# main must always build and deploy: typecheck, lint and test before every push.
+npm run --silent check
