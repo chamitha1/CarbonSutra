@@ -17,7 +17,7 @@ const SLSEA = {
 
 const DESNZ = {
   sourceTitle: "UK DESNZ, Greenhouse gas reporting: conversion factors 2026 (full set)",
-  sourceUrl: "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2026",
+  sourceUrl: "https://assets.publishing.service.gov.uk/media/6a29392bade52dc0882218a8/ghg-conversion-factors-2026-full-set.xlsx",
   year: 2026,
   version: "2026.1",
   gwpSet: "AR5" as const,
