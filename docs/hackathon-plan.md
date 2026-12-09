@@ -41,11 +41,11 @@ Document-first carbon accounting for Sri Lankan companies. Users upload photos/P
 
 ## Stack
 
-Next.js (App Router) + TypeScript; Tailwind + shadcn/ui; Recharts; Firebase Auth (Google), Cloud Firestore, Cloud Storage; Google Gen AI SDK for JS (`@google/genai`), server-side only, structured output with Zod; Agent Development Kit for TypeScript (`@google/adk`) `LlmAgent` with read-only typed tools inside the Next.js server; Vitest; Firebase App Hosting (Cloud Run). Report PDF = print stylesheet. No Vertex AI, BigQuery, Earth Engine or Firebase AI Logic today.
+Next.js (App Router) + TypeScript; Tailwind + shadcn/ui; Recharts; Firebase Auth (Google) and Cloud Firestore on the Spark plan; private Vercel Blob for source documents; Google Gen AI SDK for JS (`@google/genai`), server-side only, structured output with Zod; Agent Development Kit for TypeScript (`@google/adk`) `LlmAgent` with read-only typed tools inside the Next.js server; Vitest; Vercel Hobby hosting (see `docs/adr/0002-vercel-hobby-and-spark.md`). Report PDF = print stylesheet. No Vertex AI, BigQuery, Earth Engine or Firebase AI Logic today.
 
 Changes to the stack:
 
-1. Firebase App Hosting needs the **Blaze** plan. Upgrade at 03:10. If the first rollout misbehaves, fall back to `gcloud run deploy --source .`.
+1. No Blaze plan: hosting is Vercel Hobby, data stays on Firebase Spark, documents go to private Vercel Blob (ADR 0002). Check the Hobby function `maxDuration` before the Gemini and agent routes (B-tickets).
 2. Send PDFs to Gemini directly as inline data. No PDF library needed.
 3. Put `@google/adk` and `firebase-admin` in `serverExternalPackages` in the Next.js config. Bundling is the likeliest ADK failure.
 4. Model `gemini-3.8-flash` is unverified: confirm the string in AI Studio and read it from the `GEMINI_MODEL` setting, not from code.
@@ -98,9 +98,10 @@ docs/adr/0001-ai-never-calculates.md
 README.md                    setup (incl. git config core.hooksPath .githooks), Architecture,
                              What the AI does vs normal code, Evaluation, Factor sources, Privacy (PDPA),
                              AI tools used (Claude Code, Gemini, AI Studio, ...)
-.env.example                 GEMINI_API_KEY, GEMINI_MODEL, NEXT_PUBLIC_FIREBASE_*
-apphosting.yaml              env GEMINI_MODEL; secret GEMINI_API_KEY -> Secret Manager
-firebase.json, firestore.rules, storage.rules   (signed-in user reads/writes only their company's data)
+.env.example                 GEMINI_API_KEY, GEMINI_MODEL, NEXT_PUBLIC_FIREBASE_*, FIREBASE_SERVICE_ACCOUNT_KEY, BLOB_READ_WRITE_TOKEN
+Vercel project settings      env vars (GEMINI_MODEL, GEMINI_API_KEY, Firebase, Blob); no config file in the repo
+firebase.json, firestore.rules   (signed-in user reads/writes only their company's data)
+src/lib/storage/             DocumentStore contract, upload limits, documentKey (provider behind it)
 src/types/domain.ts          Company, Site, SourceDocument, Extraction, Activity, EmissionFactor,
                              ShareLink, AuditEvent, Category, Scope, Unit, FactorId (enum)
 src/types/ai.ts              Zod: G1ExtractionSchema (per-field {value, confidence}), G2ClassificationSchema
@@ -144,10 +145,10 @@ Keeping it to an hour: Person B never touches the Firebase console (Person A doe
 
 | ID | Title | Blocked by | Acceptance criteria |
 |---|---|---|---|
-| A0 | Console setup (not a code ticket) | None | Blaze plan, Google sign-in, Firestore, Storage, App Hosting on `main`, `GEMINI_API_KEY` secret, model string confirmed, `person-a`/`person-b` labels, 15–20 masked sample documents in a private Drive folder (never the repo) + ground-truth CSV. |
+| A0 | Console setup (not a code ticket) | None | Spark plan (no Blaze), Google sign-in with the Vercel domain added to authorized domains, Firestore, Vercel project on `main` with a private Blob store, env vars (`GEMINI_API_KEY`, `FIREBASE_SERVICE_ACCOUNT_KEY`, `BLOB_READ_WRITE_TOKEN`, public Firebase values), model string confirmed, `person-a`/`person-b` labels, 15–20 masked sample documents in a private Drive folder (never the repo) + ground-truth CSV. |
 | A1 | Sign-in + app shell | Foundation, A0 | Google sign-in, protected layout, sign-out. |
 | A2 | Company and site setup | A1 | Company name, reporting period matching the financial year, sites. |
-| A3 | Upload to Storage + document list | A2 | Image/PDF to Storage, SourceDocument row, list with status, calls `/api/extract` (stub). |
+| A3 | Upload to private Blob + document list | A2 | Image/PDF direct to Blob with a server-issued token (resize in browser, 5 MB cap, JPEG/PNG/PDF), owner-checked streaming route, SourceDocument row, list with status, calls `/api/extract` (stub). |
 | A4 | Review queue + manual entry | A3 | Low-confidence fields highlighted and editable; confirming records confirmer + timestamp; manual entry form as G1/G2 fallback. |
 | A5 | Ledger table + audit CSV export | Foundation | Each row shows source document link, factor ID + version, confirmer, timestamp. CSV audit trail (SLSSA 5000). |
 | A6 | Dashboard | Foundation | Scope 1 and 2 totals, by site and category, one chart. |
@@ -177,7 +178,7 @@ No TDD for: UI, Firebase wiring, prompts (covered by the B9 evaluation), the B3 
 |---|---|---|
 | 03:00–03:10 | Read this file | Read this file |
 | 03:10–04:15 | A0 console setup, sample docs, ground truth | Foundation session; `/research` in background |
-| 04:15–04:45 | Check the first App Hosting rollout of the hello page | `/to-spec`, `/to-tickets`, publish issues |
+| 04:15–04:45 | Check the first Vercel deployment of the hello page | `/to-spec`, `/to-tickets`, publish issues |
 | **04:45** | **Checkpoint: hello page deployed, issues live** | |
 | 04:45–06:30 | A1, A2 | B2 (TDD); check B1 values against the PDFs |
 | 06:30–07:15 | A3 | B3 ADK test (45 min, deployed) |

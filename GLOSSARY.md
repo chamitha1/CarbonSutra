@@ -7,7 +7,7 @@ Use these terms in code, tickets, tests and UI copy. Types live in `src/types/do
 | **Company** | The reporting entity. Same entity as its financial statements. One per user today (company id = owner uid). | organisation, tenant |
 | **Site** | A physical location of the company (office, factory). Activities belong to a site. | branch, facility |
 | **Period** | The reporting period, equal to the company's financial year. Written `YYYY-MM-DD_YYYY-MM-DD` as an id. | year, FY (alone) |
-| **Source document** | An uploaded bill, receipt or invoice (image or PDF) held in Cloud Storage. The evidence for a ledger row. | file, upload, attachment |
+| **Source document** | An uploaded bill, receipt or invoice (image or PDF), kept as a stored file. The evidence for a ledger row. | file, upload, attachment |
 | **Extraction** | What Gemini read from one source document (G1): fields, each with a confidence. Not yet trusted. | parse, OCR result |
 | **Review queue** | Source documents whose extraction has a field below the confidence threshold, or failed validation. A person must check them. | inbox |
 | **Classification** | Gemini's suggested emission factor for an extraction (G2), with a reason. Only a suggestion. | categorisation |

@@ -27,7 +27,7 @@ The AI never calculates emissions: see [ADR 0001](docs/adr/0001-ai-never-calcula
 
 ## Architecture
 
-_TODO diagram._ Next.js 16 (App Router, TypeScript) on Firebase App Hosting; Firebase Auth (Google), Cloud Firestore, Cloud Storage; Google Gen AI SDK (`@google/genai`) and Agent Development Kit for TypeScript (`@google/adk`), server-side only.
+_TODO diagram._ Next.js 16 (App Router, TypeScript) on Vercel Hobby; Firebase Auth (Google) and Cloud Firestore on the Spark plan; private Vercel Blob for source documents; Google Gen AI SDK (`@google/genai`) and Agent Development Kit for TypeScript (`@google/adk`), server-side only.
 
 ## Emission factors
 
@@ -45,7 +45,7 @@ _TODO (ticket B9): G1 field accuracy on N sample documents; G2 valid-enum rate; 
 ## Responsible AI and privacy
 
 - Sample documents only in this prototype: the Gemini API free tier may use submitted content to improve Google products.
-- Original documents stay in private Cloud Storage, never in this repository.
+- Original documents stay in a private Vercel Blob store, never in this repository.
 - Account numbers are masked after extraction; only the fields needed for the ledger are stored (PDPA No. 9 of 2022).
 - Every AI output is validated, low-confidence results go to a person, and a person confirms every ledger row.
 
@@ -68,4 +68,4 @@ npm run dev
 
 Checks: `npm run check` (typecheck, lint, test). Production build: `npm run build`.
 
-Deploy: Firebase App Hosting builds `main` automatically (Blaze plan required). Set the Gemini key once with `firebase apphosting:secrets:set GEMINI_API_KEY`, and fill the public Firebase values in `apphosting.yaml`.
+Deploy: Vercel builds `main` automatically (Hobby plan, no Firebase Blaze plan needed; see `docs/adr/0002-vercel-hobby-and-spark.md`). Set `GEMINI_API_KEY`, `FIREBASE_SERVICE_ACCOUNT_KEY`, `BLOB_READ_WRITE_TOKEN` and the public `NEXT_PUBLIC_FIREBASE_*` values in the Vercel project settings, and add the Vercel domain to Firebase Auth authorized domains. Never set `AUTH_DISABLED` on Vercel.
