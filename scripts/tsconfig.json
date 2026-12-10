@@ -1,0 +1,13 @@
+{
+  // tsx compiles scripts as CommonJS, so typecheck them the same way: top-level await fails here
+  // instead of at the first real run.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node10",
+    "paths": { "@/*": ["../src/*"] },
+    "incremental": false,
+    "plugins": []
+  },
+  "include": ["./**/*.ts"]
+}
