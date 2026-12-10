@@ -7,6 +7,7 @@ import {
   SiteSchema,
   SourceDocumentSchema,
 } from "@/types/domain";
+import { ExtractionSchema } from "@/types/api";
 import { G1ExtractionSchema, G2ClassificationSchema, G3NarrativeSchema, G4AnswerSchema } from "@/types/ai";
 import {
   fixtureActivities,
@@ -33,6 +34,7 @@ describe("fixtures match the shared schemas", () => {
 
   it("Gemini output fixtures parse", () => {
     fixtureExtractions.forEach((e) => G1ExtractionSchema.parse(e.fields));
+    fixtureExtractions.forEach((e) => ExtractionSchema.parse(e));
     G2ClassificationSchema.parse(fixtureClassification);
     G3NarrativeSchema.parse({ paragraph: fixtureNarrative.paragraph });
     G4AnswerSchema.parse(fixtureAgentAnswer);

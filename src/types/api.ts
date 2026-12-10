@@ -25,22 +25,23 @@ import {
   type Period,
   type Scope,
 } from "./domain";
-import type { G1Extraction, G1FieldName, G2Classification, G4Answer } from "./ai";
+import { G1ExtractionSchema, type G2Classification, type G4Answer } from "./ai";
 
 export type ApiError = { error: string; details?: unknown };
 
-/** A stored G1 result. */
-export type Extraction = {
-  id: string;
-  companyId: string;
-  sourceDocumentId: string;
-  model: string;
-  fields: G1Extraction; // accountNumber already masked
-  needsReview: boolean;
-  lowConfidenceFields: G1FieldName[];
-  cached: boolean; // true when served from the file-hash cache
-  createdAt: string;
-};
+/** A stored G1 result. Schema so client reads of extractions/{id} are validated like other collections. */
+export const ExtractionSchema = z.object({
+  id: z.string(),
+  companyId: z.string(),
+  sourceDocumentId: z.string(),
+  model: z.string(),
+  fields: G1ExtractionSchema, // accountNumber already masked
+  needsReview: z.boolean(),
+  lowConfidenceFields: z.array(G1ExtractionSchema.keyof()),
+  cached: z.boolean(), // true when served from the file-hash cache
+  createdAt: z.string(),
+});
+export type Extraction = z.infer<typeof ExtractionSchema>;
 
 // POST /api/extract
 export const ExtractRequestSchema = z.object({ sourceDocumentId: z.string() });

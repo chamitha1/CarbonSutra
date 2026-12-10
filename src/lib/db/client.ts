@@ -18,6 +18,7 @@ import {
   ActivitySchema,
   EmissionFactorSchema,
 } from "@/types/domain";
+import { ExtractionSchema } from "@/types/api";
 import { zodCodec } from "./collections";
 
 const firebaseConfig = {
@@ -44,6 +45,7 @@ export const converters = {
   company: converter(CompanySchema),
   site: converter(SiteSchema),
   document: converter(SourceDocumentSchema),
+  extraction: converter(ExtractionSchema),
   activity: converter(ActivitySchema),
   emissionFactor: converter(EmissionFactorSchema),
 };
