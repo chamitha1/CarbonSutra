@@ -11,15 +11,8 @@ import { cn } from "cn";
 import type { ReportData, ReportTotals } from "@/types/api";
 import type { Period, Scope } from "@/types/domain";
 import { formatTco2e, toDashboard, type CategoryRow } from "./dashboard";
+import { SCOPE_COLORS, SCOPE_LABEL, ScopeSwatch } from "./scope";
 import { SiteChart } from "./site-chart";
-
-/**
- * Series colours: dataviz categorical slots 1 and 2, light and dark steps, validated against the
- * app's surfaces. Light orange is under 3:1 on white, so values are also labelled and tabled.
- */
-const SCOPE_COLORS =
-  "[--scope-1:#257de0] [--scope-2:#f47230] dark:[--scope-1:#338ced] dark:[--scope-2:#e76624]";
-const SCOPE_SWATCH: Record<Scope, string> = { 1: "bg-(--scope-1)", 2: "bg-(--scope-2)" };
 
 export function DashboardView({ report }: { report: ReportData }) {
   const dashboard = toDashboard(report);
@@ -30,16 +23,14 @@ export function DashboardView({ report }: { report: ReportData }) {
         {report.activityCount === 1 ? "activity" : "activities"}
       </p>
 
+      <ScopeTotals totals={dashboard.totals} />
       {dashboard.isEmpty ? (
         <EmptyPeriod />
       ) : (
-        <>
-          <ScopeTotals totals={dashboard.totals} />
-          <div className="grid gap-6 xl:grid-cols-2">
-            <SiteChart sites={dashboard.sites} />
-            <CategoryTable rows={dashboard.categories} />
-          </div>
-        </>
+        <div className="grid gap-6 xl:grid-cols-2">
+          <SiteChart sites={dashboard.sites} />
+          <CategoryTable rows={dashboard.categories} />
+        </div>
       )}
 
       <DataGaps gaps={dashboard.gaps} />
@@ -51,8 +42,8 @@ function ScopeTotals({ totals }: { totals: ReportTotals }) {
   return (
     <div className="grid gap-4 md:grid-cols-[1.4fr_1fr_1fr]">
       <Tile label="Total emissions" value={totals.total} hero />
-      <Tile label="Scope 1 · direct fuel use" value={totals.scope1} swatch={SCOPE_SWATCH[1]} />
-      <Tile label="Scope 2 · purchased electricity" value={totals.scope2} swatch={SCOPE_SWATCH[2]} />
+      <Tile label={SCOPE_LABEL[1]} value={totals.scope1} scope={1} />
+      <Tile label={SCOPE_LABEL[2]} value={totals.scope2} scope={2} />
     </div>
   );
 }
@@ -60,18 +51,18 @@ function ScopeTotals({ totals }: { totals: ReportTotals }) {
 function Tile({
   label,
   value,
-  swatch,
+  scope,
   hero,
 }: {
   label: string;
   value: number;
-  swatch?: string;
+  scope?: Scope;
   hero?: boolean;
 }) {
   return (
     <div className="bg-card flex flex-col justify-between gap-2 rounded-lg border p-4">
       <p className="text-muted-foreground flex items-center gap-2 text-sm">
-        {swatch && <span aria-hidden className={cn("size-2.5 rounded-sm", swatch)} />}
+        {scope && <ScopeSwatch scope={scope} />}
         {label}
       </p>
       <p title={`${value} tCO2e`} className="flex items-baseline gap-1.5">
@@ -84,7 +75,7 @@ function Tile({
   );
 }
 
-const QUANTITY_FORMAT = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
+const QUANTITY_FORMAT = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
 
 function CategoryTable({ rows }: { rows: CategoryRow[] }) {
   return (
@@ -96,7 +87,7 @@ function CategoryTable({ rows }: { rows: CategoryRow[] }) {
             <tr>
               <th className="px-3 py-2 font-medium">Category</th>
               <th className="px-3 py-2 font-medium">Scope</th>
-              <th className="px-3 py-2 text-right font-medium">Activity</th>
+              <th className="px-3 py-2 text-right font-medium">Quantity</th>
               <th className="px-3 py-2 text-right font-medium">tCO2e</th>
             </tr>
           </thead>
@@ -106,7 +97,7 @@ function CategoryTable({ rows }: { rows: CategoryRow[] }) {
                 <td className="px-3 py-2">{r.label}</td>
                 <td className="px-3 py-2 whitespace-nowrap">
                   <span className="flex items-center gap-2">
-                    <span aria-hidden className={cn("size-2.5 rounded-sm", SCOPE_SWATCH[r.scope])} />
+                    <ScopeSwatch scope={r.scope} />
                     Scope {r.scope}
                   </span>
                 </td>
@@ -157,7 +148,7 @@ function EmptyPeriod() {
     <div className="text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm">
       No confirmed activities in this period yet. Upload bills and receipts on{" "}
       <InlineLink href="/documents">Documents</InlineLink>, then confirm them in{" "}
-      <InlineLink href="/review">Review</InlineLink>. Totals appear here once they are recorded.
+      <InlineLink href="/review">Review</InlineLink> to see the breakdown by site and category.
     </div>
   );
 }

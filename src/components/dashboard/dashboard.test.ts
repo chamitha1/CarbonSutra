@@ -33,12 +33,13 @@ describe("toDashboard", () => {
 
     const rows = toDashboard(report({ byCategory })).categories;
 
+    // Same wording as the review screen's factor picker.
     expect(rows.map((r) => r.label)).toEqual([
       "Grid electricity",
-      "Diesel (generators)",
-      "Diesel (vehicles)",
-      "Petrol (vehicles)",
-      "LPG (cooking and heating)",
+      "Diesel, generators",
+      "Diesel, vehicles",
+      "Petrol, vehicles",
+      "LPG, cooking and heating",
     ]);
     expect(rows[0]).toEqual({
       category: "grid_electricity",

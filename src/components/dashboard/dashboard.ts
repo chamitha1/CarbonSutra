@@ -6,12 +6,13 @@
 import type { ReportData, ReportTotals } from "@/types/api";
 import type { Category } from "@/types/domain";
 
-export const CATEGORY_LABEL: Record<Category, string> = {
+/** Matches the wording of FACTOR_LABEL on the review screen. */
+const CATEGORY_LABEL: Record<Category, string> = {
   grid_electricity: "Grid electricity",
-  diesel_stationary: "Diesel (generators)",
-  diesel_mobile: "Diesel (vehicles)",
-  petrol_mobile: "Petrol (vehicles)",
-  lpg_stationary: "LPG (cooking and heating)",
+  diesel_stationary: "Diesel, generators",
+  diesel_mobile: "Diesel, vehicles",
+  petrol_mobile: "Petrol, vehicles",
+  lpg_stationary: "LPG, cooking and heating",
 };
 
 export type CategoryRow = ReportData["byCategory"][number] & { label: string };
@@ -36,7 +37,7 @@ export function toDashboard(report: ReportData): Dashboard {
   };
 }
 
-const TCO2E_FORMAT = new Intl.NumberFormat("en", { maximumFractionDigits: 3 });
+const TCO2E_FORMAT = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 3 });
 
 /**
  * Display only: rounds a server tCO2e value for reading; the unrounded value stays in the data.

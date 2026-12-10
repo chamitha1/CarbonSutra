@@ -38,7 +38,8 @@ export function useReport(): Loadable<ReportResponse> {
   return state?.key === id ? state.value : { status: "loading" };
 }
 
+/** The detail line under the page's "could not load" message. */
 function reportError(e: unknown): Error {
-  if (e instanceof ApiRequestError) return new Error(`The report could not be loaded: ${e.message}.`);
-  return new Error("Network error: the report could not be loaded.");
+  if (e instanceof ApiRequestError) return new Error(`${e.message} (HTTP ${e.status})`);
+  return new Error("Network error");
 }

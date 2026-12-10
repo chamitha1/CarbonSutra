@@ -15,9 +15,10 @@ export default function DashboardPage() {
         <p className="text-muted-foreground text-sm">Loading your emissions…</p>
       )}
       {report.status === "error" && (
-        <p role="alert" className="text-destructive text-sm">
-          {report.error.message} Please refresh.
-        </p>
+        <div role="alert" className="flex flex-col gap-1 text-sm">
+          <p className="text-destructive">Could not load your dashboard. Please refresh.</p>
+          <p className="text-muted-foreground">{report.error.message}</p>
+        </div>
       )}
       {report.status === "ready" && <DashboardView report={report.data} />}
     </section>

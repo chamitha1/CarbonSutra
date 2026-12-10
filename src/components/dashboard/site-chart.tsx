@@ -3,7 +3,6 @@
  * Emissions by site: one horizontal bar per site with Scope 1 and Scope 2 stacked. Segment lengths,
  * the label at each bar's tip and the tooltip all show the server's figures; the tip label is the
  * server's site total, never a client-side sum. The table view gives every value without hovering.
- * Series colours come from --scope-1 / --scope-2 (see SCOPE_COLORS in dashboard-view.tsx).
  */
 import {
   Bar,
@@ -18,8 +17,11 @@ import {
   type BarShapeProps,
   type TooltipContentProps,
 } from "recharts";
+import { cn } from "cn";
 import type { ReportData } from "@/types/api";
+import type { Scope } from "@/types/domain";
 import { formatTco2e } from "./dashboard";
+import { SCOPE_COLORS, SCOPE_FILL, SCOPE_LABEL, ScopeSwatch } from "./scope";
 
 type SiteRow = ReportData["bySite"][number];
 
@@ -33,11 +35,11 @@ const TICK = { fill: "var(--muted-foreground)", fontSize: 12 };
 const SURFACE_GAP = { stroke: "var(--card)", strokeWidth: 2 };
 
 export function SiteChart({ sites }: { sites: SiteRow[] }) {
-  const longestName = Math.max(...sites.map((s) => s.siteName.length));
+  const longestName = sites.reduce((longest, s) => Math.max(longest, s.siteName.length), 0);
   const yAxisWidth = Math.min(180, Math.max(80, longestName * 7 + 12));
 
   return (
-    <figure className="bg-card flex min-w-0 flex-col gap-3 rounded-lg border p-4">
+    <figure className={cn("bg-card flex min-w-0 flex-col gap-3 rounded-lg border p-4", SCOPE_COLORS)}>
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <span className="font-medium">Emissions by site</span>
         <ScopeLegend />
@@ -66,7 +68,7 @@ export function SiteChart({ sites }: { sites: SiteRow[] }) {
               dataKey="scope1"
               name="Scope 1"
               stackId="scope"
-              fill="var(--scope-1)"
+              fill={SCOPE_FILL[1]}
               {...SURFACE_GAP}
               shape={Scope1Segment}
               isAnimationActive={false}
@@ -75,9 +77,9 @@ export function SiteChart({ sites }: { sites: SiteRow[] }) {
               dataKey="scope2"
               name="Scope 2"
               stackId="scope"
-              fill="var(--scope-2)"
+              fill={SCOPE_FILL[2]}
               {...SURFACE_GAP}
-              radius={END_RADIUS}
+              shape={Scope2Segment}
               isAnimationActive={false}
             >
               <LabelList
@@ -96,34 +98,39 @@ export function SiteChart({ sites }: { sites: SiteRow[] }) {
   );
 }
 
-/** Scope 1 is the bar's end, and so rounded, only where the site has no Scope 2. */
-function Scope1Segment(props: BarShapeProps) {
-  const site = props.payload as SiteRow;
-  return (
-    <Rectangle
-      x={props.x}
-      y={props.y}
-      width={props.width}
-      height={props.height}
-      fill={props.fill}
-      stroke={props.stroke}
-      strokeWidth={props.strokeWidth}
-      radius={site.scope2 > 0 ? 0 : END_RADIUS}
-    />
-  );
+/**
+ * A stacked segment, rounded where it is the bar's end. Both bars need a custom shape: without one
+ * Recharts drops zero-width segments, and with them the tip label of a site with no Scope 2.
+ * A zero-width Rectangle paints nothing.
+ */
+function segment(isBarEnd: (site: SiteRow) => boolean) {
+  return function Segment(props: BarShapeProps) {
+    return (
+      <Rectangle
+        x={props.x}
+        y={props.y}
+        width={props.width}
+        height={props.height}
+        fill={props.fill}
+        stroke={props.stroke}
+        strokeWidth={props.strokeWidth}
+        radius={isBarEnd(props.payload as SiteRow) ? END_RADIUS : 0}
+      />
+    );
+  };
 }
+const Scope1Segment = segment((site) => site.scope2 === 0);
+const Scope2Segment = segment(() => true);
 
-export function ScopeLegend() {
+function ScopeLegend() {
   return (
-    <span className="text-muted-foreground flex gap-4 text-xs">
-      <span className="flex items-center gap-1.5">
-        <span aria-hidden className="size-2.5 rounded-sm bg-(--scope-1)" />
-        Scope 1 · direct fuel
-      </span>
-      <span className="flex items-center gap-1.5">
-        <span aria-hidden className="size-2.5 rounded-sm bg-(--scope-2)" />
-        Scope 2 · grid electricity
-      </span>
+    <span className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs">
+      {([1, 2] as const).map((scope) => (
+        <span key={scope} className="flex items-center gap-1.5">
+          <ScopeSwatch scope={scope} />
+          {SCOPE_LABEL[scope]}
+        </span>
+      ))}
     </span>
   );
 }
@@ -134,17 +141,17 @@ function SiteTooltip({ active, payload }: TooltipContentProps) {
   return (
     <div className="bg-popover text-popover-foreground rounded-md border px-3 py-2 text-xs shadow-md">
       <p className="text-muted-foreground mb-1">{site.siteName}</p>
-      <TooltipLine colour="bg-(--scope-1)" value={site.scope1} label="Scope 1" />
-      <TooltipLine colour="bg-(--scope-2)" value={site.scope2} label="Scope 2" />
-      <TooltipLine colour="bg-transparent" value={site.total} label="Total" />
+      <TooltipLine scope={1} value={site.scope1} label="Scope 1" />
+      <TooltipLine scope={2} value={site.scope2} label="Scope 2" />
+      <TooltipLine value={site.total} label="Total" />
     </div>
   );
 }
 
-function TooltipLine({ colour, value, label }: { colour: string; value: number; label: string }) {
+function TooltipLine({ scope, value, label }: { scope?: Scope; value: number; label: string }) {
   return (
     <p className="flex items-center gap-2">
-      <span aria-hidden className={`h-0.5 w-3 rounded-full ${colour}`} />
+      {scope ? <ScopeSwatch scope={scope} line /> : <span aria-hidden className="w-3 shrink-0" />}
       <span className="font-semibold tabular-nums">{formatTco2e(value)} tCO2e</span>
       <span className="text-muted-foreground">{label}</span>
     </p>
