@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { cn } from "cn";
 import { useSites } from "@/components/company/use-company";
-import { formatUploadTime } from "@/components/documents/documents";
+import { formatDateTime } from "@/components/documents/documents";
 import { Button } from "@/components/ui/button";
 import { ReviewForm } from "@/components/review/activity-form";
 import { DocumentReview } from "@/components/review/document-review";
@@ -77,7 +77,7 @@ export default function ReviewPage() {
                     <span className="min-w-0 flex-1 truncate font-medium">{d.fileName}</span>
                     <span className="text-muted-foreground">{d.siteName}</span>
                     <span className="text-muted-foreground whitespace-nowrap">
-                      {formatUploadTime(d.uploadedAt)}
+                      {formatDateTime(d.uploadedAt)}
                     </span>
                     <QueueBadge status={d.status} />
                   </button>
