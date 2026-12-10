@@ -29,11 +29,16 @@ function parseCsv(text: string): string[][] {
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     if (quoted) {
-      if (c === '"' && text[i + 1] === '"') (cell += '"'), i++;
-      else if (c === '"') quoted = false;
+      if (c === '"' && text[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (c === '"') quoted = false;
       else cell += c;
     } else if (c === '"') quoted = true;
-    else if (c === ",") (row.push(cell), (cell = ""));
+    else if (c === ",") {
+      row.push(cell);
+      cell = "";
+    }
     else if (c === "\n" || c === "\r") {
       if (c === "\r" && text[i + 1] === "\n") i++;
       row.push(cell);
@@ -96,7 +101,10 @@ export function scoreG1(truth: TruthRow[], runs: G1Run[]): G1Score {
       const tally = (perField[name] ??= { correct: 0, scored: 0 });
       tally.scored++;
       overall.scored++;
-      if (ok) (tally.correct++, overall.correct++);
+      if (ok) {
+        tally.correct++;
+        overall.correct++;
+      }
     }
   }
   return { perField, overall, failures };

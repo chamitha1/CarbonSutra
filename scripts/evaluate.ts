@@ -9,7 +9,7 @@
  * Writes eval/results.md: counts and percentages only, no document content.
  * Run via the npm script: it enables the react-server condition so `server-only` imports load.
  */
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { adkRunner } from "../src/lib/agent/adk";
 import { answerQuestionnaire, type AgentRunner } from "../src/lib/agent/answer";
