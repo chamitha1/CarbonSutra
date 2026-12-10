@@ -36,10 +36,12 @@ function promptFacts(report: ReportData) {
 }
 
 /** On the retry, name the figures that were rejected so the model does not repeat them. */
-const retryNote = (rejected?: string[]) =>
-  rejected?.length
-    ? `\n\nYour previous draft was rejected because it used figures that are not in the data: ${rejected.filter((r) => /^[\p{Nd}\p{L}.,]{1,20}$/u.test(r)).join(", ")}. Use only figures copied exactly from the data.`
+const retryNote = (rejected?: string[]) => {
+  const safe = (rejected ?? []).filter((r) => /^[\p{Nd}\p{L}.,]{1,20}$/u.test(r));
+  return safe.length
+    ? `\n\nYour previous draft was rejected because it used figures that are not in the data: ${safe.join(", ")}. Use only figures copied exactly from the data.`
     : "";
+};
 
 /** One Gemini call. Throws on transport errors; returns null when the reply fails its schema. */
 export async function draftNarrative(report: ReportData, rejected?: string[]): Promise<string | null> {

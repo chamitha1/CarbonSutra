@@ -1,5 +1,6 @@
 import type { ReportData } from "@/types/api";
 import { extractFigures } from "./check-numbers";
+import { tidy } from "./tidy";
 
 /**
  * Every figure a narrative may legitimately contain: the computed totals and breakdowns, the
@@ -8,7 +9,7 @@ import { extractFigures } from "./check-numbers";
  */
 export function allowedNumbersFor(report: ReportData): number[] {
   const { totals, bySite, byCategory, activityCount, missingData } = report;
-  return [
+  const values = [
     totals.scope1,
     totals.scope2,
     totals.total,
@@ -19,12 +20,14 @@ export function allowedNumbersFor(report: ReportData): number[] {
     byCategory.length,
     ...missingData.flatMap((note) => extractFigures(note).map((f) => f.value)),
   ];
+  // The prompt shows the model tidied values, so a faithful copy of either form is allowed.
+  return values.flatMap((v) => [v, tidy(v)]);
 }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
- * Blanks out the phrases whose digits are not claims: the period as ISO dates, "Scope 1/2" labels,
+ * Blanks out the phrases whose digits are not claims: the period as ISO dates, "Scope 1", "Scope 1 and 2" labels,
  * and the company and site names. What remains is checked against allowedNumbersFor.
  */
 export function stripKnownPhrases(text: string, report: ReportData): string {
@@ -32,6 +35,8 @@ export function stripKnownPhrases(text: string, report: ReportData): string {
     .filter(Boolean)
     .sort((a, b) => b.length - a.length)
     .map(escape);
-  const pattern = new RegExp(`\\bScope [12]\\b|${known.join("|")}`, "gi");
+  const names = known.map((k) => `(?<![\\p{L}\\p{Nd}])${k}(?![\\p{L}\\p{Nd}])`);
+  const label = String.raw`\bScopes? [12](?:\s*(?:and|&|,|-|to)\s*[12])*\b`;
+  const pattern = new RegExp([label, ...names].join("|"), "giu");
   return text.replace(pattern, (m) => " ".repeat(m.length));
 }

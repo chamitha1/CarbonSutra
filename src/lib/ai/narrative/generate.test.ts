@@ -81,4 +81,28 @@ describe("generateNarrative", () => {
     const text = stripKnownPhrases(fallbackNarrative(fixtureReport), fixtureReport);
     expect(checkNumbers(text, allowedNumbersFor(fixtureReport))).toEqual({ ok: true });
   });
+
+  it("the fallback passes the check for a one-site, one-category report (no accidental 2 in the data)", () => {
+    const small = {
+      ...fixtureReport,
+      bySite: fixtureReport.bySite.slice(0, 1),
+      byCategory: fixtureReport.byCategory.slice(0, 1),
+      activityCount: 1,
+      missingData: [],
+    };
+    const text = stripKnownPhrases(fallbackNarrative(small), small);
+    expect(checkNumbers(text, allowedNumbersFor(small))).toEqual({ ok: true });
+  });
+
+  it("accepts \"Scope 1 and 2\" and \"Scopes 1, 2\" as labels", async () => {
+    const small = { ...fixtureReport, bySite: fixtureReport.bySite.slice(0, 1), byCategory: [], activityCount: 1 };
+    const text = "Total Scope 1 and 2 emissions were 1.18275 tCO2e (Scopes 1, 2 combined).";
+    expect((await generateNarrative(small, async () => text)).source).toBe("gemini");
+  });
+
+  it("accepts a total with more than 10 significant digits when the model copies the tidied value", async () => {
+    const precise = { ...fixtureReport, totals: { scope1: 6.0, scope2: 6.345678901234, total: 12.345678901234 } };
+    const text = "Total emissions were 12.3456789 tCO2e.";
+    expect((await generateNarrative(precise, async () => text)).source).toBe("gemini");
+  });
 });
