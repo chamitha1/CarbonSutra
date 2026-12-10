@@ -4,7 +4,7 @@ Document-first Scope 1 & 2 carbon accounting for Sri Lankan companies. Upload ph
 
 Built for AI Kasthiram (DevFest Sri Lanka 2026), Sustainability track.
 
-> **Live demo:** _TODO deployed URL_ · **Video:** _TODO_
+> **Live demo:** https://carbon-sutra.vercel.app · **Video:** _TODO_ · [Video script and demo runbook](docs/demo-video-script.md)
 
 ## Why
 
@@ -114,5 +114,7 @@ npm run dev
 ```
 
 Checks: `npm run check` (typecheck, lint, test). Production build: `npm run build`.
+
+Demo data (needs `.env.local` for the target Firebase project): `npm run seed:factors`, then `npm run seed:demo -- --uid <demo account uid>` for a populated company, and `npm run warm:cache` to pre-extract the sample documents into the extraction cache. Details in [docs/demo-video-script.md](docs/demo-video-script.md).
 
 Deploy: Vercel builds `main` automatically (Hobby plan, no Firebase Blaze plan needed; see `docs/adr/0002-vercel-hobby-and-spark.md`). Set `GEMINI_API_KEY`, `FIREBASE_SERVICE_ACCOUNT_KEY`, `BLOB_READ_WRITE_TOKEN` and the public `NEXT_PUBLIC_FIREBASE_*` values in the Vercel project settings, and add the Vercel domain to Firebase Auth authorized domains. Never set `AUTH_DISABLED` on Vercel.
