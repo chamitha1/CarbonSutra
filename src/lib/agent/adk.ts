@@ -51,6 +51,9 @@ export async function runAdkAgent(params: {
       userId: companyId,
       newMessage: { role: "user", parts: [{ text: questionnaire }] },
     })) {
+      if (event.errorCode || event.errorMessage) {
+        throw new Error(`ADK model error ${event.errorCode ?? ""}: ${event.errorMessage ?? ""}`);
+      }
       if (isFinalResponse(event)) finalText = stringifyContent(event);
     }
   } finally {
