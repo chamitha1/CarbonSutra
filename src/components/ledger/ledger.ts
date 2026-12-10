@@ -7,7 +7,7 @@ import type { Activity, Category, Period } from "@/types/domain";
 
 type EntryMethod = Activity["entryMethod"];
 
-const CATEGORY_LABEL: Record<Category, string> = {
+export const CATEGORY_LABEL: Record<Category, string> = {
   grid_electricity: "Grid electricity",
   diesel_stationary: "Diesel (stationary)",
   diesel_mobile: "Diesel (vehicles)",

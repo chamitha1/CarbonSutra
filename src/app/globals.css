@@ -128,3 +128,22 @@
     @apply font-sans;
   }
 }
+
+/* Report page: clean A4 PDF via the browser's print dialog. */
+@page {
+  size: A4;
+  margin: 16mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff;
+    color: #000;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  table {
+    break-inside: avoid;
+  }
+}

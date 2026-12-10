@@ -105,7 +105,7 @@ function ShellChrome({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="border-b">
+      <header className="border-b print:hidden">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
           <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
             <Leaf className="size-5 text-green-600" aria-hidden />
@@ -143,7 +143,7 @@ function ShellChrome({
           </nav>
         )}
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 print:max-w-none print:p-0">{children}</main>
     </div>
   );
 }
