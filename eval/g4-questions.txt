@@ -1,0 +1,15 @@
+What were your total Scope 1 and Scope 2 emissions for the reporting period?
+How much of that is Scope 1 and how much is Scope 2?
+Which emission factor do you use for purchased electricity, and where does it come from?
+Is your Scope 2 figure location-based or market-based?
+Which emission factors do you use for fuels, and what is their source?
+What is your reporting period?
+Which GHG Protocol standard and GWP set do you follow?
+What is the methodology behind your emissions calculation?
+Which of your sites emits the most?
+How many sites are included in your inventory?
+Which categories of activity are included in your Scope 1 and 2 figures?
+Do you have any gaps or missing data in your inventory?
+What share of your electricity comes from renewable sources?
+What are your Scope 3 emissions?
+What is your emissions reduction target and how much have you reduced since last year?

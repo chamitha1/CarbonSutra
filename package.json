@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "format": "prettier --write .",
     "check": "npm run typecheck && npm run lint && npm test",
-    "seed:factors": "tsx --env-file-if-exists=.env.local scripts/seed-factors.ts"
+    "seed:factors": "tsx --env-file-if-exists=.env.local scripts/seed-factors.ts",
+    "eval": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/evaluate.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

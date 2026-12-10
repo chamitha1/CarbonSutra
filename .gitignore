@@ -44,4 +44,5 @@ next-env.d.ts
 # sample documents (bills/receipts) never go in the repo: PDPA + Gemini free-tier terms
 /samples/
 /eval/docs/
+/eval/ground-truth.csv
 *.local.json
