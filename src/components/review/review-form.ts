@@ -5,7 +5,15 @@
 import { REVIEW_CONFIDENCE_THRESHOLD, type G1FieldName, type G2Classification } from "@/types/ai";
 import { CreateActivityRequestSchema, type CreateActivityRequest, type Extraction } from "@/types/api";
 import { z } from "zod";
-import { ActivitySchema, IsoDate, type Activity, type FactorId, type Unit } from "@/types/domain";
+import {
+  ActivitySchema,
+  IsoDate,
+  type Activity,
+  type DocumentStatus,
+  type FactorId,
+  type SourceDocument,
+  type Unit,
+} from "@/types/domain";
 
 export type ReviewFormValues = {
   siteId: string;
@@ -168,4 +176,38 @@ const keptReason = (v: ReviewFormValues): string | null =>
 export function applySuggestion(v: ReviewFormValues, suggestion: G2Classification): ReviewFormValues {
   const factorId = !v.factorId && suggestion.factorId !== "unclassifiable" ? suggestion.factorId : v.factorId;
   return { ...v, suggestion, factorId };
+}
+
+/** Document states a person still has to confirm, with how the queue describes each. */
+export const QUEUE_LABEL = {
+  needs_review: "Needs review",
+  extracted: "Ready to confirm",
+  uploaded: "Not extracted",
+  failed: "Extraction failed",
+} as const satisfies Partial<Record<DocumentStatus, string>>;
+export type QueuedStatus = keyof typeof QUEUE_LABEL;
+
+/**
+ * Which form each queued state opens. Mirrors the confirm route: AI entries only from
+ * needs_review/extracted; uploaded and failed documents (even with an old extraction) go manual.
+ */
+export const QUEUE_ENTRY_METHOD: Record<QueuedStatus, ReviewFormValues["entryMethod"]> = {
+  needs_review: "ai",
+  extracted: "ai",
+  uploaded: "manual",
+  failed: "manual",
+};
+
+const isQueued = (status: DocumentStatus): status is QueuedStatus => status in QUEUE_LABEL;
+
+/**
+ * The review queue: every document not yet confirmed and not mid-extraction. High-confidence
+ * extractions are included ("Ready to confirm") because every activity needs a named confirmer.
+ * `confirmedIds` hides documents confirmed in this session until the server's status arrives.
+ */
+export function reviewQueue<D extends Pick<SourceDocument, "id" | "status">>(
+  docs: D[],
+  confirmedIds: ReadonlySet<string>,
+): (D & { status: QueuedStatus })[] {
+  return docs.filter((d): d is D & { status: QueuedStatus } => isQueued(d.status) && !confirmedIds.has(d.id));
 }

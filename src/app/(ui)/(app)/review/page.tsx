@@ -3,19 +3,18 @@
 import { useCallback, useState } from "react";
 import { cn } from "cn";
 import { useSites } from "@/components/company/use-company";
-import { StatusBadge } from "@/components/documents/document-table";
-import { formatUploadTime, type DocumentRow } from "@/components/documents/documents";
+import { formatUploadTime } from "@/components/documents/documents";
 import { Button } from "@/components/ui/button";
 import { ReviewForm } from "@/components/review/activity-form";
 import { DocumentReview } from "@/components/review/document-review";
-import { emptyManualForm } from "@/components/review/review-form";
-import { useReviewQueue } from "@/components/review/use-review";
+import { QUEUE_LABEL, emptyManualForm, type QueuedStatus } from "@/components/review/review-form";
+import { useReviewQueue, type QueuedDocument } from "@/components/review/use-review";
 
 /**
  * What is open below the queue. The document is kept as a snapshot so its confirmed result stays
  * on screen after it leaves the queue. `attempt` remounts a fresh manual form on each click.
  */
-type Selection = { kind: "document"; document: DocumentRow } | { kind: "manual"; attempt: number } | null;
+type Selection = { kind: "document"; document: QueuedDocument } | { kind: "manual"; attempt: number } | null;
 
 /** Check uncertain extractions against the original and confirm them, or enter an activity by hand. */
 export default function ReviewPage() {
@@ -60,7 +59,7 @@ export default function ReviewPage() {
         <>
           {queue.data.length === 0 ? (
             <p className="text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm">
-              Nothing to review. Documents with uncertain fields will appear here.
+              Nothing to confirm. Uploaded documents will appear here until someone confirms them.
             </p>
           ) : (
             <ul className="divide-y overflow-hidden rounded-lg border">
@@ -80,7 +79,7 @@ export default function ReviewPage() {
                     <span className="text-muted-foreground whitespace-nowrap">
                       {formatUploadTime(d.uploadedAt)}
                     </span>
-                    <StatusBadge status={d.status} />
+                    <QueueBadge status={d.status} />
                   </button>
                 </li>
               ))}
@@ -111,5 +110,25 @@ export default function ReviewPage() {
         </>
       )}
     </section>
+  );
+}
+
+const QUEUE_TONE: Record<QueuedStatus, string> = {
+  needs_review: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300",
+  extracted: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+  uploaded: "bg-muted text-muted-foreground",
+  failed: "bg-destructive/10 text-destructive",
+};
+
+function QueueBadge({ status }: { status: QueuedStatus }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap",
+        QUEUE_TONE[status],
+      )}
+    >
+      {QUEUE_LABEL[status]}
+    </span>
   );
 }

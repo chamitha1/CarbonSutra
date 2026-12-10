@@ -3,8 +3,8 @@
 import type { Site } from "@/types/domain";
 import type { DocumentRow } from "@/components/documents/documents";
 import { ReviewForm } from "./activity-form";
-import { emptyManualForm, formFromExtraction } from "./review-form";
-import { useClassification, useDocumentFile, useExtraction } from "./use-review";
+import { QUEUE_ENTRY_METHOD, emptyManualForm, formFromExtraction } from "./review-form";
+import { useClassification, useDocumentFile, useExtraction, type QueuedDocument } from "./use-review";
 
 /** The original bill or receipt, streamed from GET /api/documents/[id]/file to its owner only. */
 export function DocumentPreview({ document }: { document: DocumentRow }) {
@@ -40,28 +40,56 @@ export function DocumentPreview({ document }: { document: DocumentRow }) {
   );
 }
 
-type Props = { document: DocumentRow; sites: Site[]; onConfirmed: (documentId: string) => void };
+type Props = { document: QueuedDocument; sites: Site[]; onConfirmed: (documentId: string) => void };
+
+const MANUAL_NOTICE: Record<QueuedDocument["status"], string> = {
+  needs_review: "The AI could not read this document.",
+  extracted: "The AI could not read this document.",
+  uploaded: "This document has not been extracted.",
+  failed: "Extraction failed for this document.",
+};
 
 /**
- * One queued document: the original beside its extracted fields, or manual entry if extraction
- * produced none. The form shows at once; the factor suggestion fills in when classify answers.
+ * One queued document: the original beside its extracted fields, or manual entry where the
+ * confirm route needs it (see QUEUE_ENTRY_METHOD) or extraction produced nothing. The form shows
+ * at once; the factor suggestion fills in when classify answers.
  */
 export function DocumentReview({ document, sites, onConfirmed }: Props) {
+  const aiEntry = QUEUE_ENTRY_METHOD[document.status] === "ai";
   const extraction = useExtraction(document.id);
-  const extractionId = extraction.status === "ready" ? (extraction.data?.id ?? null) : null;
+  const extractionId = aiEntry && extraction.status === "ready" ? (extraction.data?.id ?? null) : null;
   const suggestion = useClassification(extractionId);
   const confirmed = () => onConfirmed(document.id);
 
   let body;
-  if (extraction.status === "loading") {
+  if (aiEntry && extraction.status === "loading") {
     body = <p className="text-muted-foreground text-sm">Loading extraction…</p>;
-  } else if (extraction.status === "error") {
+  } else if (aiEntry && extraction.status === "error") {
     body = (
       <p role="alert" className="text-destructive text-sm">
         Could not load this document&apos;s extraction. Please refresh.
       </p>
     );
-  } else if (extraction.data === null) {
+  } else if (aiEntry && extraction.status === "ready" && extraction.data !== null) {
+    body = (
+      <ReviewForm
+        key={`${document.id}-${extraction.data.id}`}
+        initial={formFromExtraction(extraction.data, document.siteId, null)}
+        sites={sites}
+        source={{ sourceDocumentId: document.id, extractionId: extraction.data.id }}
+        extraction={extraction.data}
+        suggestion={suggestion}
+        onConfirmed={confirmed}
+        notice={
+          document.status === "extracted" && (
+            <p className="text-sm">
+              Every field was read with high confidence. Check them against the original and confirm.
+            </p>
+          )
+        }
+      />
+    );
+  } else {
     body = (
       <ReviewForm
         key={`${document.id}-manual`}
@@ -72,21 +100,9 @@ export function DocumentReview({ document, sites, onConfirmed }: Props) {
         onConfirmed={confirmed}
         notice={
           <p className="text-sm">
-            The AI could not read this document. Enter the activity from the original by hand.
+            {MANUAL_NOTICE[document.status]} Enter the activity from the original by hand.
           </p>
         }
-      />
-    );
-  } else {
-    body = (
-      <ReviewForm
-        key={`${document.id}-${extraction.data.id}`}
-        initial={formFromExtraction(extraction.data, document.siteId, null)}
-        sites={sites}
-        source={{ sourceDocumentId: document.id, extractionId: extraction.data.id }}
-        extraction={extraction.data}
-        suggestion={suggestion}
-        onConfirmed={confirmed}
       />
     );
   }

@@ -15,24 +15,17 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { useDocuments } from "@/components/documents/use-documents";
 import type { DocumentRow } from "@/components/documents/documents";
 import type { Loadable } from "@/components/loadable";
-import { confirmResult, type ConfirmResult } from "./review-form";
+import { confirmResult, reviewQueue, type ConfirmResult, type QueuedStatus } from "./review-form";
 
-/**
- * Documents a person must check: low-confidence or invalid extractions, and failed ones.
- * `hiddenIds` are documents confirmed in this session, hidden until the server marks them confirmed,
- * so the same document cannot be confirmed twice.
- */
-export function useReviewQueue(hiddenIds: ReadonlySet<string>): Loadable<DocumentRow[]> {
+export type QueuedDocument = DocumentRow & { status: QueuedStatus };
+
+/** The review queue (see `reviewQueue`), live from Firestore. */
+export function useReviewQueue(confirmedIds: ReadonlySet<string>): Loadable<QueuedDocument[]> {
   const documents = useDocuments();
   return useMemo(() => {
     if (documents.status !== "ready") return documents;
-    return {
-      status: "ready",
-      data: documents.data.filter(
-        (d) => (d.status === "needs_review" || d.status === "failed") && !hiddenIds.has(d.id),
-      ),
-    };
-  }, [documents, hiddenIds]);
+    return { status: "ready", data: reviewQueue(documents.data, confirmedIds) };
+  }, [documents, confirmedIds]);
 }
 
 /** The newest extraction for a document, or null when extraction produced none (go to manual entry). */

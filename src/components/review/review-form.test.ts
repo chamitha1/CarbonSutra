@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { fixtureActivities, fixtureExtractions } from "@/lib/fixtures";
+import { fixtureActivities, fixtureDocuments, fixtureExtractions } from "@/lib/fixtures";
+import type { DocumentStatus } from "@/types/domain";
+import type { DocumentRow } from "@/components/documents/documents";
 import type { Extraction } from "@/types/api";
 import { CreateActivityRequestSchema } from "@/types/api";
 import {
@@ -7,6 +9,9 @@ import {
   formFromExtraction,
   applySuggestion,
   confirmResult,
+  QUEUE_ENTRY_METHOD,
+  QUEUE_LABEL,
+  reviewQueue,
   toCreateActivityRequest,
   validateReviewForm,
   type ReviewFormValues,
@@ -210,5 +215,48 @@ describe("applySuggestion", () => {
 
   it("records an unclassifiable suggestion without choosing a factor", () => {
     expect(applySuggestion(loaded, { factorId: "unclassifiable", reason: "Unclear" }).factorId).toBe("");
+  });
+});
+
+describe("reviewQueue", () => {
+  const doc = (id: string, status: DocumentStatus): DocumentRow => ({
+    ...fixtureDocuments[0],
+    id,
+    status,
+    siteName: "HQ",
+  });
+  const docs = [
+    doc("a", "needs_review"),
+    doc("b", "extracted"),
+    doc("c", "uploaded"),
+    doc("d", "failed"),
+    doc("e", "extracting"),
+    doc("f", "confirmed"),
+  ];
+
+  it("lists every document a person still has to confirm, and nothing in progress or done", () => {
+    expect(reviewQueue(docs, new Set()).map((d) => d.id)).toEqual(["a", "b", "c", "d"]);
+  });
+
+  it("drops documents confirmed in this session before the server status arrives", () => {
+    expect(reviewQueue(docs, new Set(["b", "d"])).map((d) => d.id)).toEqual(["a", "c"]);
+  });
+
+  it("labels each queued state for the reviewer", () => {
+    expect(QUEUE_LABEL).toEqual({
+      needs_review: "Needs review",
+      extracted: "Ready to confirm",
+      uploaded: "Not extracted",
+      failed: "Extraction failed",
+    });
+  });
+
+  it("opens the AI form only where the confirm route accepts AI entries; manual entry otherwise", () => {
+    expect(QUEUE_ENTRY_METHOD).toEqual({
+      needs_review: "ai",
+      extracted: "ai",
+      uploaded: "manual",
+      failed: "manual",
+    });
   });
 });
