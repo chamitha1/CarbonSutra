@@ -16,6 +16,7 @@ const HEADER = [
   "factor_version",
   "factor_source_url",
   "source_document_id",
+  "source_document_url",
   "source_file_name",
   "confirmed_by",
   "confirmed_at",
@@ -63,6 +64,17 @@ describe("ledgerToCsv", () => {
 
     expect(csv).toContain(',"Colombo\nHQ",');
     expect(csv).toContain(',"Kandy\r\nFactory",');
+  });
+
+  it("gives each row's source document as the owner-only file path", () => {
+    const withDocument = { ...fixtureLedgerRows[0], sourceDocumentId: "doc-ceb-apr" };
+    const withoutDocument = { ...fixtureLedgerRows[1], sourceDocumentId: null, sourceFileName: null };
+
+    const [header, first, second] = ledgerToCsv([withDocument, withoutDocument]).split("\r\n");
+    const column = header.split(",").indexOf("source_document_url");
+
+    expect(first.split(",")[column]).toBe("/api/documents/doc-ceb-apr/file");
+    expect(second.split(",")[column]).toBe("");
   });
 
   it("writes only the header for an empty ledger", () => {

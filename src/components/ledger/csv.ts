@@ -14,6 +14,10 @@ const COLUMNS: { header: string; value: (row: LedgerRow) => string }[] = [
   { header: "factor_version", value: (r) => r.factorVersion },
   { header: "factor_source_url", value: (r) => r.factorSourceUrl },
   { header: "source_document_id", value: (r) => r.sourceDocumentId ?? "" },
+  {
+    header: "source_document_url",
+    value: (r) => (r.sourceDocumentId ? `/api/documents/${r.sourceDocumentId}/file` : ""),
+  },
   { header: "source_file_name", value: (r) => r.sourceFileName ?? "" },
   { header: "confirmed_by", value: (r) => r.confirmedBy },
   { header: "confirmed_at", value: (r) => r.confirmedAt },
