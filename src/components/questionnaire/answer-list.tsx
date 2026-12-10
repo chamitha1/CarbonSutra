@@ -1,5 +1,5 @@
 import type { AgentResponse } from "@/types/api";
-import { formatAllForCopy, formatAnswerForCopy, runnerLabel, statusLabel } from "./answers";
+import { formatAllForCopy, formatAnswerForCopy, runnerLabel, statusBadgeClass, statusLabel } from "./answers";
 import { CopyButton } from "./copy-button";
 
 /** The draft answers, each with its status, the tools it relied on and any missing-data note. */
@@ -19,13 +19,7 @@ export function AnswerList({ response }: { response: AgentResponse }) {
           <li key={i} className="bg-card flex flex-col gap-2 rounded-lg border p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <h2 className="font-medium">{a.question}</h2>
-              <span
-                className={
-                  a.status === "answered"
-                    ? "rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-900"
-                    : "rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900"
-                }
-              >
+              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusBadgeClass(a.status)}`}>
                 {statusLabel(a.status)}
               </span>
             </div>

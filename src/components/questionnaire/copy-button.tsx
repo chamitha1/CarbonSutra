@@ -1,11 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+
+const LABELS = { copied: "Copied", failed: "Copy failed" } as const;
 
 /** Copies `text` to the clipboard and says so, or says it could not. */
 export function CopyButton({ text, label }: { text: string; label: string }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   async function copy() {
     try {
@@ -14,12 +18,13 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
     } catch {
       setState("failed");
     }
-    setTimeout(() => setState("idle"), 2000);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setState("idle"), 2000);
   }
 
   return (
     <Button type="button" variant="outline" size="sm" onClick={copy}>
-      {state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : label}
+      {state === "idle" ? label : LABELS[state]}
     </Button>
   );
 }

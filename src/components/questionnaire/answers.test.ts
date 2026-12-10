@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AgentResponse } from "@/types/api";
-import { formatAllForCopy, formatAnswerForCopy, runnerLabel, statusLabel } from "./answers";
-
-type Answer = AgentResponse["answers"][number];
+import { formatAllForCopy, formatAnswerForCopy, runnerLabel, statusLabel, type Answer } from "./answers";
 
 const answered: Answer = {
   question: "What are your Scope 2 emissions?",
