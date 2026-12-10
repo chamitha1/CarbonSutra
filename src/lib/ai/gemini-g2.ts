@@ -40,4 +40,3 @@ export async function callGeminiG2(fields: G1Extraction): Promise<unknown> {
     return null; // not JSON → acceptClassification returns unclassifiable → review
   }
 }
-

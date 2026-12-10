@@ -14,20 +14,18 @@ export function productionConfirmDeps(): ConfirmDeps {
   return {
     async getCurrentFactor(factorId) {
       const snap = await db.collection(paths.emissionFactors()).where("id", "==", factorId).get();
-      const factors = snap.docs
-        .flatMap((d) => {
-          const parsed = EmissionFactorSchema.safeParse(d.data());
-          return parsed.success ? [parsed.data] : []; // a malformed draft version must not block the valid ones
-        })
-        .sort(byVersionDesc);
-      return factors[0] ?? null;
+      // Pick the newest version first, then validate it: a malformed newest version must fail
+      // loudly, never silently pin the Activity to an older factor.
+      const newest = snap.docs.map((d) => d.data() as { version: string }).sort(byVersionDesc)[0];
+      return newest ? EmissionFactorSchema.parse(newest) : null;
     },
     async siteExists(companyId, siteId) {
       return (await db.collection(paths.sites(companyId)).doc(siteId).get()).exists;
     },
     async getDocument(companyId, id) {
       const snap = await db.collection(paths.documents(companyId)).doc(id).get();
-      return snap.exists ? SourceDocumentSchema.parse({ ...snap.data(), id: snap.id }) : null;
+      const parsed = snap.exists ? SourceDocumentSchema.safeParse({ ...snap.data(), id: snap.id }) : null;
+      return parsed?.success ? parsed.data : null; // unreadable stored document: 404, not a 500
     },
     async getExtraction(companyId, id) {
       const snap = await db.collection(paths.extractions(companyId)).doc(id).get();

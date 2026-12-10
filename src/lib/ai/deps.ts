@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { adminConverters, adminDb } from "@/lib/db/admin";
 import { paths } from "@/lib/db/collections";
 import { blobDocumentStore } from "@/lib/storage/blob";
-import type { Extraction } from "@/types/api";
+import { ExtractionSchema } from "@/types/api";
 import type { ClassifyDeps } from "./classify";
 import type { ExtractDeps } from "./extract";
 import { callGeminiG1 } from "./gemini-g1";
@@ -44,7 +44,8 @@ export function productionClassifyDeps(): ClassifyDeps {
   return {
     async getExtraction(companyId, id) {
       const snap = await db.collection(paths.extractions(companyId)).doc(id).get();
-      return snap.exists ? ({ ...snap.data(), id: snap.id } as Extraction) : null;
+      const parsed = snap.exists ? ExtractionSchema.safeParse({ ...snap.data(), id: snap.id }) : null;
+      return parsed?.success ? parsed.data : null;
     },
     callModel: callGeminiG2,
   };

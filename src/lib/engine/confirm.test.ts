@@ -162,4 +162,11 @@ describe("confirmActivity", () => {
     });
     expect(await confirmActivity(deps, "c1", "u1", request)).toMatchObject({ kind: "rejected", status: 409 });
   });
+
+  it("rejects booking a document to a different site than it was uploaded for", async () => {
+    const { deps, committed } = setup({ siteExists: async () => true });
+    const r = await confirmActivity(deps, "c1", "u1", { ...request, siteId: "s2" });
+    expect(r).toMatchObject({ kind: "rejected", status: 400 });
+    expect(committed).toHaveLength(0);
+  });
 });

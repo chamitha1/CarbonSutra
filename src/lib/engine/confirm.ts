@@ -65,6 +65,7 @@ export async function confirmActivity(
   if (req.sourceDocumentId) {
     const doc = await deps.getDocument(companyId, req.sourceDocumentId);
     if (!doc) return reject(404, "Source document not found");
+    if (doc.siteId !== req.siteId) return reject(400, "Site does not match the source document's site");
     if (doc.status === "confirmed") return reject(409, "Source document is already confirmed");
     const allowed = req.entryMethod === "ai" ? AI_STATUSES : MANUAL_STATUSES;
     if (!allowed.has(doc.status)) return reject(409, `Source document is ${doc.status}; it cannot be confirmed yet`);
