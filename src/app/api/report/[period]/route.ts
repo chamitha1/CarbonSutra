@@ -1,11 +1,23 @@
-// STUB (owner: Person B, ticket B6). GET /api/report/<PeriodId>
-import { handle, requireUser } from "@/lib/auth/server";
+// B6: GET /api/report/<PeriodId>. Fixture fallback only for local UI work
+// (AUTH_DISABLED + no Firebase service account).
+import { handle, requireUser, useFixtures } from "@/lib/auth/server";
 import { fixtureReport } from "@/lib/fixtures";
+import { productionReportDeps } from "@/lib/report/deps";
+import { loadReport } from "@/lib/report/load";
 import { PeriodIdSchema, parsePeriodId } from "@/types/domain";
 import type { ReportResponse } from "@/types/api";
 
 export const GET = handle<RouteContext<"/api/report/[period]">>(async (request, ctx) => {
-  await requireUser(request);
+  const user = await requireUser(request);
   const period = parsePeriodId(PeriodIdSchema.parse((await ctx.params).period));
-  return Response.json({ ...fixtureReport, period } satisfies ReportResponse);
+
+  if (useFixtures()) {
+    return Response.json({ ...fixtureReport, period } satisfies ReportResponse);
+  }
+
+  const outcome = await loadReport(productionReportDeps(), user.uid, period);
+  if (outcome.kind !== "report") {
+    return Response.json({ error: outcome.error }, { status: outcome.kind === "not_found" ? 404 : 400 });
+  }
+  return Response.json(outcome.report satisfies ReportResponse);
 });

@@ -50,3 +50,9 @@ export function handle<C>(fn: (request: Request, ctx: C) => Promise<Response>) {
     }
   };
 }
+
+/** Local UI development only: serve fixtures when auth is off and no Firebase credentials are set. */
+export const useFixtures = () =>
+  process.env.NODE_ENV !== "production" &&
+  process.env.AUTH_DISABLED === "true" &&
+  !process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
