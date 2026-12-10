@@ -3,8 +3,9 @@
  * Values are strings as typed in inputs. Emissions are never computed here: the engine does that.
  */
 import { REVIEW_CONFIDENCE_THRESHOLD, type G1FieldName, type G2Classification } from "@/types/ai";
-import type { Extraction } from "@/types/api";
-import { IsoDate, type FactorId, type Unit } from "@/types/domain";
+import { CreateActivityRequestSchema, type CreateActivityRequest, type Extraction } from "@/types/api";
+import { z } from "zod";
+import { ActivitySchema, IsoDate, type Activity, type FactorId, type Unit } from "@/types/domain";
 
 export type ReviewFormValues = {
   siteId: string;
@@ -106,3 +107,44 @@ export function validateReviewForm(v: ReviewFormValues): ReviewFormErrors {
 }
 
 const isNonNegativeNumber = (s: string) => /^\d+(\.\d+)?$/.test(s.trim());
+
+/** Ids of the document and extraction being reviewed; null for manual entry without a document. */
+export type ReviewSource = { sourceDocumentId: string; extractionId: string } | null;
+
+/**
+ * Request body for POST /api/activities. Carries quantities and the factor id only;
+ * the engine computes tCO2e. Throws if the form is not valid, so callers validate first.
+ */
+export function toCreateActivityRequest(v: ReviewFormValues, source: ReviewSource): CreateActivityRequest {
+  const errors = validateReviewForm(v);
+  if (Object.keys(errors).length > 0) throw new Error(`Review form is not valid: ${Object.keys(errors).join(", ")}`);
+  const keptSuggestion = v.suggestion !== null && v.suggestion.factorId === v.factorId;
+  return CreateActivityRequestSchema.parse({
+    siteId: v.siteId,
+    sourceDocumentId: source?.sourceDocumentId ?? null,
+    extractionId: source?.extractionId ?? null,
+    factorId: v.factorId,
+    periodStart: v.periodStart,
+    periodEnd: v.periodEnd,
+    quantity: Number(v.quantity),
+    unit: v.unit,
+    amountLkr: v.amountLkr.trim() ? Number(v.amountLkr) : null,
+    classificationReason: keptSuggestion ? v.suggestion!.reason : null,
+    entryMethod: v.entryMethod,
+  });
+}
+
+export type ConfirmResult =
+  | { kind: "confirmed"; activity: Activity; tCO2e: number }
+  | { kind: "needs-review"; message: string };
+
+const ConfirmResponseSchema = z.object({ activity: ActivitySchema });
+
+/** Reads POST /api/activities' response. The tCO2e shown is the engine's; anything unparseable needs review. */
+export function confirmResult(response: unknown): ConfirmResult {
+  const parsed = ConfirmResponseSchema.safeParse(response);
+  if (!parsed.success) {
+    return { kind: "needs-review", message: "The server's answer could not be checked. Leave this document for review." };
+  }
+  return { kind: "confirmed", activity: parsed.data.activity, tCO2e: parsed.data.activity.tCO2e };
+}

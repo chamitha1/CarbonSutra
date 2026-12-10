@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { fixtureExtractions } from "@/lib/fixtures";
+import { fixtureActivities, fixtureExtractions } from "@/lib/fixtures";
 import type { Extraction } from "@/types/api";
-import { emptyManualForm, formFromExtraction, validateReviewForm, type ReviewFormValues } from "./review-form";
+import { CreateActivityRequestSchema } from "@/types/api";
+import {
+  emptyManualForm,
+  formFromExtraction,
+  confirmResult,
+  toCreateActivityRequest,
+  validateReviewForm,
+  type ReviewFormValues,
+} from "./review-form";
 
 const ceb = fixtureExtractions[0];
 
@@ -96,5 +104,67 @@ describe("validateReviewForm", () => {
     expect(validateReviewForm({ ...valid, factorId: "IPCC_DIESEL_STATIONARY", unit: "kWh" }).unit).toMatch(/takes L./);
     expect(validateReviewForm({ ...valid, factorId: "IPCC_PETROL_MOBILE", unit: "L" })).toEqual({});
     expect(validateReviewForm({ ...valid, factorId: "IPCC_LPG_STATIONARY", unit: "L" }).unit).toMatch(/kg/);
+  });
+});
+
+describe("toCreateActivityRequest", () => {
+  const reviewed: ReviewFormValues = {
+    ...formFromExtraction(ceb, "site-1", { factorId: "LK_GRID_AVG", reason: "CEB bill" }),
+  };
+
+  it("builds a schema-valid AI request carrying the document, extraction and kept reason", () => {
+    const body = toCreateActivityRequest(reviewed, { sourceDocumentId: "doc-ceb-apr", extractionId: "ext-ceb-apr" });
+    expect(CreateActivityRequestSchema.parse(body)).toEqual({
+      siteId: "site-1",
+      sourceDocumentId: "doc-ceb-apr",
+      extractionId: "ext-ceb-apr",
+      factorId: "LK_GRID_AVG",
+      periodStart: "2025-04-01",
+      periodEnd: "2025-04-30",
+      quantity: 1250,
+      unit: "kWh",
+      amountLkr: 68750,
+      classificationReason: "CEB bill",
+      entryMethod: "ai",
+    });
+  });
+
+  it("drops the AI reason when the reviewer picked a different factor", () => {
+    const body = toCreateActivityRequest(
+      { ...reviewed, factorId: "IPCC_DIESEL_STATIONARY", unit: "L" },
+      { sourceDocumentId: "doc-ceb-apr", extractionId: "ext-ceb-apr" },
+    );
+    expect(body.classificationReason).toBeNull();
+  });
+
+  it("builds a manual request with no document, no extraction, no reason and a blank amount as null", () => {
+    const body = toCreateActivityRequest({ ...valid, quantity: "40.5", unit: "kWh" }, null);
+    expect(CreateActivityRequestSchema.parse(body)).toMatchObject({
+      sourceDocumentId: null,
+      extractionId: null,
+      classificationReason: null,
+      amountLkr: null,
+      quantity: 40.5,
+      entryMethod: "manual",
+    });
+  });
+
+  it("refuses to build a request from an invalid form", () => {
+    expect(() => toCreateActivityRequest(emptyManualForm(), null)).toThrow();
+  });
+});
+
+describe("confirmResult", () => {
+  const activity = { ...fixtureActivities[0], tCO2e: 0.7413 };
+
+  it("shows the engine-computed tCO2e from the response, as-is", () => {
+    expect(confirmResult({ activity })).toEqual({ kind: "confirmed", activity, tCO2e: 0.7413 });
+  });
+
+  it("treats a response that fails the Activity schema as needs review, never accepted", () => {
+    expect(confirmResult({ activity: { ...activity, tCO2e: -1 } }).kind).toBe("needs-review");
+    expect(confirmResult({ activity: { ...activity, factorVersion: undefined } }).kind).toBe("needs-review");
+    expect(confirmResult({ error: "boom" }).kind).toBe("needs-review");
+    expect(confirmResult(null).kind).toBe("needs-review");
   });
 });
