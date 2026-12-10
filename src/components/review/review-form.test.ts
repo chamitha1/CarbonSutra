@@ -33,7 +33,11 @@ describe("formFromExtraction", () => {
     const e: Extraction = {
       ...ceb,
       lowConfidenceFields: ["supplier"],
-      fields: { ...ceb.fields, quantity: { value: 1250, confidence: 0.79 }, unit: { value: "kWh", confidence: 0.8 } },
+      fields: {
+        ...ceb.fields,
+        quantity: { value: 1250, confidence: 0.79 },
+        unit: { value: "kWh", confidence: 0.8 },
+      },
     };
     expect(formFromExtraction(e, "site-1", null).flagged.sort()).toEqual(["quantity", "supplier"]);
   });
@@ -79,9 +83,14 @@ describe("validateReviewForm", () => {
   });
 
   it("requires site, factor, both dates, quantity and unit", () => {
-    expect(Object.keys(validateReviewForm(emptyManualForm())).sort()).toEqual(
-      ["factorId", "periodEnd", "periodStart", "quantity", "siteId", "unit"],
-    );
+    expect(Object.keys(validateReviewForm(emptyManualForm())).sort()).toEqual([
+      "factorId",
+      "periodEnd",
+      "periodStart",
+      "quantity",
+      "siteId",
+      "unit",
+    ]);
   });
 
   it("rejects malformed dates and an end date before the start", () => {
@@ -101,7 +110,9 @@ describe("validateReviewForm", () => {
   it("rejects a unit that does not fit the factor (display check only; the engine converts)", () => {
     expect(validateReviewForm({ ...valid, unit: "MWh" })).toEqual({});
     expect(validateReviewForm({ ...valid, unit: "L" }).unit).toMatch(/kWh or MWh/);
-    expect(validateReviewForm({ ...valid, factorId: "IPCC_DIESEL_STATIONARY", unit: "kWh" }).unit).toMatch(/takes L./);
+    expect(validateReviewForm({ ...valid, factorId: "IPCC_DIESEL_STATIONARY", unit: "kWh" }).unit).toMatch(
+      /takes L./,
+    );
     expect(validateReviewForm({ ...valid, factorId: "IPCC_PETROL_MOBILE", unit: "L" })).toEqual({});
     expect(validateReviewForm({ ...valid, factorId: "IPCC_LPG_STATIONARY", unit: "L" }).unit).toMatch(/kg/);
   });
@@ -113,7 +124,10 @@ describe("toCreateActivityRequest", () => {
   };
 
   it("builds a schema-valid AI request carrying the document, extraction and kept reason", () => {
-    const body = toCreateActivityRequest(reviewed, { sourceDocumentId: "doc-ceb-apr", extractionId: "ext-ceb-apr" });
+    const body = toCreateActivityRequest(reviewed, {
+      sourceDocumentId: "doc-ceb-apr",
+      extractionId: "ext-ceb-apr",
+    });
     expect(CreateActivityRequestSchema.parse(body)).toEqual({
       siteId: "site-1",
       sourceDocumentId: "doc-ceb-apr",
@@ -145,6 +159,15 @@ describe("toCreateActivityRequest", () => {
       classificationReason: null,
       amountLkr: null,
       quantity: 40.5,
+      entryMethod: "manual",
+    });
+  });
+
+  it("links the document but no extraction for manual entry on a failed document", () => {
+    const body = toCreateActivityRequest(valid, { sourceDocumentId: "doc-failed", extractionId: null });
+    expect(CreateActivityRequestSchema.parse(body)).toMatchObject({
+      sourceDocumentId: "doc-failed",
+      extractionId: null,
       entryMethod: "manual",
     });
   });

@@ -74,7 +74,8 @@ export const FACTOR_UNITS: Record<FactorId, Unit[]> = {
   IPCC_LPG_STATIONARY: ["kg"],
 };
 
-export type ReviewFormField = "siteId" | "factorId" | "periodStart" | "periodEnd" | "quantity" | "unit" | "amountLkr";
+export type ReviewFormField =
+  "siteId" | "factorId" | "periodStart" | "periodEnd" | "quantity" | "unit" | "amountLkr";
 export type ReviewFormErrors = Partial<Record<ReviewFormField, string>>;
 
 const REQUIRED: [ReviewFormField, string][] = [
@@ -102,14 +103,18 @@ export function validateReviewForm(v: ReviewFormValues): ReviewFormErrors {
     errors.unit = `This factor takes ${FACTOR_UNITS[v.factorId].join(" or ")}.`;
   }
   if (!errors.quantity && !isNonNegativeNumber(v.quantity)) errors.quantity = "Enter a number of 0 or more.";
-  if (v.amountLkr.trim() && !isNonNegativeNumber(v.amountLkr)) errors.amountLkr = "Enter an amount in LKR, digits only.";
+  if (v.amountLkr.trim() && !isNonNegativeNumber(v.amountLkr))
+    errors.amountLkr = "Enter an amount in LKR, digits only.";
   return errors;
 }
 
 const isNonNegativeNumber = (s: string) => /^\d+(\.\d+)?$/.test(s.trim());
 
-/** Ids of the document and extraction being reviewed; null for manual entry without a document. */
-export type ReviewSource = { sourceDocumentId: string; extractionId: string } | null;
+/**
+ * Ids of the document and extraction being reviewed. extractionId is null for manual entry on a
+ * document whose extraction failed; the whole source is null for manual entry without a document.
+ */
+export type ReviewSource = { sourceDocumentId: string; extractionId: string | null } | null;
 
 /**
  * Request body for POST /api/activities. Carries quantities and the factor id only;
@@ -117,7 +122,8 @@ export type ReviewSource = { sourceDocumentId: string; extractionId: string } | 
  */
 export function toCreateActivityRequest(v: ReviewFormValues, source: ReviewSource): CreateActivityRequest {
   const errors = validateReviewForm(v);
-  if (Object.keys(errors).length > 0) throw new Error(`Review form is not valid: ${Object.keys(errors).join(", ")}`);
+  if (Object.keys(errors).length > 0)
+    throw new Error(`Review form is not valid: ${Object.keys(errors).join(", ")}`);
   const keptSuggestion = v.suggestion !== null && v.suggestion.factorId === v.factorId;
   return CreateActivityRequestSchema.parse({
     siteId: v.siteId,
@@ -135,8 +141,7 @@ export function toCreateActivityRequest(v: ReviewFormValues, source: ReviewSourc
 }
 
 export type ConfirmResult =
-  | { kind: "confirmed"; activity: Activity; tCO2e: number }
-  | { kind: "needs-review"; message: string };
+  { kind: "confirmed"; activity: Activity; tCO2e: number } | { kind: "needs-review"; message: string };
 
 const ConfirmResponseSchema = z.object({ activity: ActivitySchema });
 
@@ -144,7 +149,10 @@ const ConfirmResponseSchema = z.object({ activity: ActivitySchema });
 export function confirmResult(response: unknown): ConfirmResult {
   const parsed = ConfirmResponseSchema.safeParse(response);
   if (!parsed.success) {
-    return { kind: "needs-review", message: "The server's answer could not be checked. Leave this document for review." };
+    return {
+      kind: "needs-review",
+      message: "The server's answer could not be checked. Leave this document for review.",
+    };
   }
   return { kind: "confirmed", activity: parsed.data.activity, tCO2e: parsed.data.activity.tCO2e };
 }
