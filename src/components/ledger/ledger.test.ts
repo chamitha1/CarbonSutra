@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { fixtureLedgerRows } from "@/lib/fixtures";
-import { toLedgerDisplayRows } from "./ledger";
+import { auditCsvFileName, toLedgerDisplayRows } from "./ledger";
 
 const rowById = (id: string) => fixtureLedgerRows.find((r) => r.id === id)!;
+
+describe("auditCsvFileName", () => {
+  it("names the export after the reporting period", () => {
+    expect(auditCsvFileName({ start: "2025-04-01", end: "2026-03-31" })).toBe(
+      "carbonsutra-audit-2025-04-01_2026-03-31.csv",
+    );
+  });
+});
 
 describe("toLedgerDisplayRows", () => {
   it("formats a row's site, category, quantity, emissions, factor and confirmation for display", () => {

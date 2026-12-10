@@ -3,7 +3,7 @@
  */
 import { formatUploadTime } from "@/components/documents/documents";
 import type { LedgerRow } from "@/types/api";
-import type { Category, Scope } from "@/types/domain";
+import type { Category, Period, Scope } from "@/types/domain";
 
 const CATEGORY_LABEL: Record<Category, string> = {
   grid_electricity: "Grid electricity",
@@ -21,6 +21,8 @@ const formatDate = (isoDate: string) =>
 
 const formatPeriod = (start: string, end: string) =>
   start === end ? formatDate(start) : `${formatDate(start)} – ${formatDate(end)}`;
+
+export const auditCsvFileName = (period: Period) => `carbonsutra-audit-${period.start}_${period.end}.csv`;
 
 export type LedgerDisplayRow = {
   id: string;
