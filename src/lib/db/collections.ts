@@ -41,9 +41,10 @@ export const paths = {
 
 /**
  * Converter logic shared by the client SDK and firebase-admin: documents store their own
- * `id` field too, and every read is validated with the domain Zod schema.
+ * `id` field too, and every read is validated with the domain Zod schema. The stored `id` wins over
+ * the document id: emission factors live at FACTOR_ID@version but their `id` is the bare FACTOR_ID.
  */
 export const zodCodec = <S extends z.ZodType<{ id: string }>>(schema: S) => ({
   toFirestore: (model: z.infer<S>) => ({ ...model }) as Record<string, unknown>,
-  fromFirestore: (id: string, data: Record<string, unknown>): z.infer<S> => schema.parse({ ...data, id }),
+  fromFirestore: (id: string, data: Record<string, unknown>): z.infer<S> => schema.parse({ id, ...data }),
 });
