@@ -24,7 +24,9 @@ function promptFacts(report: ReportData) {
 
 /** One Gemini call. Throws on transport errors; returns null when the reply fails its schema. */
 export async function draftNarrative(report: ReportData): Promise<string | null> {
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) throw new Error("GEMINI_API_KEY is not set");
+  const ai = new GoogleGenAI({ apiKey });
   const response = await ai.models.generateContent({
     model: process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite",
     contents: JSON.stringify(promptFacts(report)),

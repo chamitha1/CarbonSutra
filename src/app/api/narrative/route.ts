@@ -6,6 +6,8 @@ import { fixtureReport } from "@/lib/fixtures";
 import { NarrativeRequestSchema, type NarrativeResponse } from "@/types/api";
 import { parsePeriodId } from "@/types/domain";
 
+export const maxDuration = 60; // Gemini call, possibly twice (retry); Hobby allows up to 300s
+
 export const POST = handle(async (request) => {
   await requireUser(request);
   const { period } = NarrativeRequestSchema.parse(await request.json());
