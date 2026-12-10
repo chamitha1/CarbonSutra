@@ -19,12 +19,23 @@ export type ConfirmDeps = {
   getCurrentFactor(factorId: FactorId): Promise<EmissionFactor | null>;
   siteExists(companyId: string, siteId: string): Promise<boolean>;
   getDocument(companyId: string, documentId: string): Promise<SourceDocument | null>;
-  extractionExists(companyId: string, extractionId: string): Promise<boolean>;
-  /** Must write all three atomically. `documentId` is set to status "confirmed" when non-null. */
+  getExtraction(companyId: string, extractionId: string): Promise<{ sourceDocumentId: string } | null>;
+  /**
+   * Must write all three atomically, re-checking inside the write that the document is not
+   * already confirmed (throw DocumentAlreadyConfirmedError if it is). `documentId` is set to
+   * status "confirmed" when non-null.
+   */
   commit(write: { activity: Activity; auditEvent: AuditEvent; documentId: string | null }): Promise<void>;
   now(): string;
   newId(): string;
 };
+
+/** Thrown by `commit` when a concurrent request confirmed the document first. */
+export class DocumentAlreadyConfirmedError extends Error {}
+
+/** Document states a confirmation may start from; "failed" and "uploaded" only for manual entry. */
+const AI_STATUSES = new Set(["extracted", "needs_review"]);
+const MANUAL_STATUSES = new Set(["extracted", "needs_review", "failed", "uploaded"]);
 
 export type ConfirmOutcome =
   | { kind: "activity"; activity: Activity }
@@ -41,13 +52,22 @@ export async function confirmActivity(
   if (req.periodEnd < req.periodStart) return reject(400, "periodEnd is before periodStart");
 
   if (!(await deps.siteExists(companyId, req.siteId))) return reject(404, "Site not found");
-  if (req.extractionId && !(await deps.extractionExists(companyId, req.extractionId))) {
-    return reject(404, "Extraction not found");
+  if (req.entryMethod === "ai" && !(req.extractionId && req.sourceDocumentId)) {
+    return reject(400, "An AI entry needs both an extraction and a source document");
+  }
+  if (req.extractionId) {
+    const extraction = await deps.getExtraction(companyId, req.extractionId);
+    if (!extraction) return reject(404, "Extraction not found");
+    if (extraction.sourceDocumentId !== req.sourceDocumentId) {
+      return reject(400, "Extraction does not belong to this source document");
+    }
   }
   if (req.sourceDocumentId) {
     const doc = await deps.getDocument(companyId, req.sourceDocumentId);
     if (!doc) return reject(404, "Source document not found");
     if (doc.status === "confirmed") return reject(409, "Source document is already confirmed");
+    const allowed = req.entryMethod === "ai" ? AI_STATUSES : MANUAL_STATUSES;
+    if (!allowed.has(doc.status)) return reject(409, `Source document is ${doc.status}; it cannot be confirmed yet`);
   }
 
   const factor = await deps.getCurrentFactor(req.factorId);
@@ -100,6 +120,11 @@ export async function confirmActivity(
       entryMethod: activity.entryMethod,
     },
   };
-  await deps.commit({ activity, auditEvent, documentId: req.sourceDocumentId });
+  try {
+    await deps.commit({ activity, auditEvent, documentId: req.sourceDocumentId });
+  } catch (err) {
+    if (err instanceof DocumentAlreadyConfirmedError) return reject(409, "Source document is already confirmed");
+    throw err;
+  }
   return { kind: "activity", activity };
 }

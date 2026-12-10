@@ -36,6 +36,7 @@ export async function callGeminiG2(fields: G1Extraction): Promise<unknown> {
   try {
     return JSON.parse(response.text ?? "");
   } catch {
+    console.warn("G2 response was not JSON");
     return null; // not JSON → acceptClassification returns unclassifiable → review
   }
 }

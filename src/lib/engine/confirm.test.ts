@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { confirmActivity, type ConfirmDeps } from "./confirm";
+import { confirmActivity, DocumentAlreadyConfirmedError, type ConfirmDeps } from "./confirm";
 import { SEED_FACTORS } from "./factors";
 import type { Activity, AuditEvent, SourceDocument } from "@/types/domain";
 import type { CreateActivityRequest } from "@/types/api";
@@ -37,7 +37,7 @@ function setup(over: Partial<ConfirmDeps> = {}) {
     getCurrentFactor: async (id) => SEED_FACTORS.find((f) => f.id === id) ?? null,
     siteExists: async (_c, id) => id === "s1",
     getDocument: async (_c, id) => (id === "d1" ? doc : null),
-    extractionExists: async (_c, id) => id === "e1",
+    getExtraction: async (_c, id) => (id === "e1" ? { sourceDocumentId: "d1" } : null),
     commit: async (w) => void committed.push(w),
     now: () => "2025-05-02T00:00:00.000Z",
     newId: (() => {
@@ -115,7 +115,7 @@ describe("confirmActivity", () => {
     for (const over of [
       { siteExists: async () => false },
       { getDocument: async () => null },
-      { extractionExists: async () => false },
+      { getExtraction: async () => null },
     ]) {
       const { deps, committed } = setup(over);
       expect(await confirmActivity(deps, "c1", "u1", request)).toMatchObject({ kind: "rejected", status: 404 });
@@ -133,5 +133,33 @@ describe("confirmActivity", () => {
     const { deps } = setup();
     const r = await confirmActivity(deps, "c1", "u1", { ...request, periodStart: "2025-05-01", periodEnd: "2025-04-01" });
     expect(r).toMatchObject({ kind: "rejected", status: 400 });
+  });
+
+  it("rejects an extraction that belongs to a different document", async () => {
+    const { deps, committed } = setup({ getExtraction: async () => ({ sourceDocumentId: "other" }) });
+    expect(await confirmActivity(deps, "c1", "u1", request)).toMatchObject({ kind: "rejected", status: 400 });
+    expect(committed).toHaveLength(0);
+  });
+
+  it("rejects an AI entry with no extraction", async () => {
+    const { deps } = setup();
+    const r = await confirmActivity(deps, "c1", "u1", { ...request, extractionId: null });
+    expect(r).toMatchObject({ kind: "rejected", status: 400 });
+  });
+
+  it("rejects an AI entry for a document that was never extracted, but allows manual entry", async () => {
+    const { deps } = setup({ getDocument: async () => ({ ...doc, status: "uploaded" }) });
+    expect(await confirmActivity(deps, "c1", "u1", request)).toMatchObject({ kind: "rejected", status: 409 });
+    const manual = await confirmActivity(deps, "c1", "u1", { ...request, extractionId: null, entryMethod: "manual" });
+    expect(manual.kind).toBe("activity");
+  });
+
+  it("maps a concurrent confirm lost at commit time to 409", async () => {
+    const { deps } = setup({
+      commit: async () => {
+        throw new DocumentAlreadyConfirmedError();
+      },
+    });
+    expect(await confirmActivity(deps, "c1", "u1", request)).toMatchObject({ kind: "rejected", status: 409 });
   });
 });

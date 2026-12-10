@@ -11,10 +11,11 @@ export const POST = handle(async (request) => {
   const user = await requireUser(request);
   const { extractionId } = ClassifyRequestSchema.parse(await request.json());
 
-  if (process.env.AUTH_DISABLED === "true" && !process.env.GEMINI_API_KEY) {
+  if (process.env.NODE_ENV !== "production" && process.env.AUTH_DISABLED === "true" && !process.env.GEMINI_API_KEY) {
     return Response.json({ classification: fixtureClassification } satisfies ClassifyResponse);
   }
 
-  const classification = await classifyExtraction(productionClassifyDeps(), user.uid, extractionId);
-  return Response.json({ classification } satisfies ClassifyResponse);
+  const outcome = await classifyExtraction(productionClassifyDeps(), user.uid, extractionId);
+  if (outcome.kind === "not_found") return Response.json({ error: "Extraction not found" }, { status: 404 });
+  return Response.json({ classification: outcome.classification } satisfies ClassifyResponse);
 });

@@ -10,7 +10,7 @@ export const POST = handle(async (request) => {
   const user = await requireUser(request);
   const body = CreateActivityRequestSchema.parse(await request.json());
 
-  if (process.env.AUTH_DISABLED === "true" && !process.env.GEMINI_API_KEY) {
+  if (process.env.NODE_ENV !== "production" && process.env.AUTH_DISABLED === "true" && !process.env.GEMINI_API_KEY) {
     const now = new Date().toISOString();
     const activity = {
       ...fixtureActivities[0],

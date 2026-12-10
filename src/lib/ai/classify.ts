@@ -17,6 +17,13 @@ export function acceptClassification(raw: unknown): G2Classification {
   return parsed.success ? parsed.data : UNCLASSIFIABLE_INVALID;
 }
 
+const UNCLASSIFIABLE_FAILED: G2Classification = {
+  factorId: "unclassifiable",
+  reason: "Classification was unavailable; choose a factor manually.",
+};
+
+export type ClassifyOutcome = { kind: "classification"; classification: G2Classification } | { kind: "not_found" };
+
 export type ClassifyDeps = {
   getExtraction(companyId: string, extractionId: string): Promise<Extraction | null>;
   /** Returns the raw, unvalidated model output. */
@@ -27,8 +34,14 @@ export async function classifyExtraction(
   deps: ClassifyDeps,
   companyId: string,
   extractionId: string,
-): Promise<G2Classification> {
+): Promise<ClassifyOutcome> {
   const extraction = await deps.getExtraction(companyId, extractionId);
-  if (!extraction) throw new Error(`Extraction ${extractionId} not found`);
-  return acceptClassification(await deps.callModel(extraction.fields));
+  if (!extraction) return { kind: "not_found" };
+  try {
+    return { kind: "classification", classification: acceptClassification(await deps.callModel(extraction.fields)) };
+  } catch (err) {
+    // Rate limit, network or refusal: the person can still pick a factor by hand.
+    console.warn("G2 model call failed", err instanceof Error ? err.message : err);
+    return { kind: "classification", classification: UNCLASSIFIABLE_FAILED };
+  }
 }
