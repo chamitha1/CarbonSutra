@@ -4,6 +4,7 @@
  */
 import { CATEGORY_LABEL, formatPeriod } from "@/components/ledger/ledger";
 import type { NarrativeResponse, ReportData } from "@/types/api";
+import type { EmissionFactor } from "@/types/domain";
 
 export type ReportView = {
   companyName: string;
@@ -12,9 +13,32 @@ export type ReportView = {
   totals: { scope1: string; scope2: string; total: string };
   bySite: { siteName: string; scope1: string; scope2: string; total: string }[];
   byCategory: { label: string; scope: string; quantity: string; tCO2e: string }[];
+  factors: {
+    id: string;
+    version: string;
+    value: string;
+    basis: string;
+    year: number;
+    gwpSet: string;
+    source: { title: string; url: string; locator: string };
+  }[];
 };
 
 const formatTonnes = (value: number) => value.toLocaleString("en-GB", { maximumFractionDigits: 4 });
+
+/** No emission factor is shown without a citation: a blank locator fails loudly. */
+function toFactorView(f: EmissionFactor): ReportView["factors"][number] {
+  if (!f.sourceLocator.trim()) throw new Error(`Factor ${f.id}@${f.version} has no sourceLocator`);
+  return {
+    id: f.id,
+    version: f.version,
+    value: `${f.value.toLocaleString("en-GB", { maximumFractionDigits: 6 })} ${f.unit}`,
+    basis: f.basis,
+    year: f.year,
+    gwpSet: f.gwpSet,
+    source: { title: f.sourceTitle, url: f.sourceUrl, locator: f.sourceLocator },
+  };
+}
 
 // `narrative` is unused until the narrative slice.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -39,5 +63,6 @@ export function toReportView(report: ReportData, narrative: NarrativeResponse | 
       quantity: `${c.quantity.toLocaleString("en-GB")} ${c.unit}`,
       tCO2e: formatTonnes(c.tCO2e),
     })),
+    factors: report.factorsUsed.map(toFactorView),
   };
 }

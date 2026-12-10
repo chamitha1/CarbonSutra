@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fixtureReport } from "@/lib/fixtures";
+import { fixtureFactors, fixtureReport } from "@/lib/fixtures";
 import type { ReportData } from "@/types/api";
 import { toReportView } from "./report";
 
@@ -56,5 +56,46 @@ describe("toReportView: totals", () => {
   it("rounds to at most 4 decimals", () => {
     const view = toReportView(report({ totals: { scope1: 0.12345678, scope2: 0, total: 0.12345678 } }), null);
     expect(view.totals).toEqual({ scope1: "0.1235", scope2: "0", total: "0.1235" });
+  });
+});
+
+describe("toReportView: factor sources", () => {
+  const grid = {
+    ...fixtureFactors[0],
+    id: "LK_GRID_AVG" as const,
+    version: "2023.1",
+    value: 0.4242,
+    unit: "tCO2/MWh",
+    basis: "location-based grid average",
+    year: 2023,
+    gwpSet: "n/a" as const,
+    sourceTitle: "SLSEA Energy Balance 2023",
+    sourceUrl: "https://example.org/energy-balance.pdf",
+    sourceLocator: "Table 4.2, p. 31",
+  };
+
+  it("lists each factor with its value, unit, version and full citation", () => {
+    const view = toReportView(report({ factorsUsed: [grid] }), null);
+    expect(view.factors).toEqual([
+      {
+        id: "LK_GRID_AVG",
+        version: "2023.1",
+        value: "0.4242 tCO2/MWh",
+        basis: "location-based grid average",
+        year: 2023,
+        gwpSet: "n/a",
+        source: {
+          title: "SLSEA Energy Balance 2023",
+          url: "https://example.org/energy-balance.pdf",
+          locator: "Table 4.2, p. 31",
+        },
+      },
+    ]);
+  });
+
+  it("refuses to build a report with a factor that has no source locator", () => {
+    expect(() => toReportView(report({ factorsUsed: [{ ...grid, sourceLocator: "  " }] }), null)).toThrow(
+      /LK_GRID_AVG.*sourceLocator/,
+    );
   });
 });
