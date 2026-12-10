@@ -126,3 +126,23 @@ describe("toReportView: narrative", () => {
     expect(view.narrative.text).toContain("0.5 tCO2e");
   });
 });
+
+describe("toReportView: methodology and disclosure", () => {
+  it("states that emissions were computed by deterministic code, not AI", () => {
+    const { deterministicStatement } = toReportView(report(), null);
+    expect(deterministicStatement).toMatch(/computed by deterministic code/);
+    expect(deterministicStatement).toMatch(/not by AI/);
+  });
+
+  it("passes methodology and data gaps through, and an empty gap list stays empty", () => {
+    const gaps = toReportView(report({ methodology: "GHG Protocol.", missingData: ["Kandy: no bills."] }), null);
+    expect(gaps.methodology).toBe("GHG Protocol.");
+    expect(gaps.missingData).toEqual(["Kandy: no bills."]);
+    expect(toReportView(report({ missingData: [] }), null).missingData).toEqual([]);
+  });
+
+  it("shows when the report was generated in Sri Lanka time", () => {
+    const view = toReportView(report({ generatedAt: "2026-03-31T10:00:00Z" }), null);
+    expect(view.generatedAtLabel).toBe("31 Mar 2026, 15:30");
+  });
+});

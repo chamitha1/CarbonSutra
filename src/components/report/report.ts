@@ -2,6 +2,7 @@
  * Pure display model for the report page (no React, no fetching), so it can be unit-tested.
  * Every number comes from the API untouched; this only formats it (the AI never calculates).
  */
+import { formatDateTime } from "@/components/documents/documents";
 import { fallbackNarrative } from "@/lib/ai/narrative/fallback";
 import { CATEGORY_LABEL, formatPeriod } from "@/components/ledger/ledger";
 import type { NarrativeResponse, ReportData } from "@/types/api";
@@ -16,6 +17,10 @@ export type ReportView = {
   byCategory: { label: string; scope: string; quantity: string; tCO2e: string }[];
   /** Totals-only when the paragraph is the template fallback, or when no narrative is available. */
   narrative: { text: string; isTotalsOnly: boolean };
+  deterministicStatement: string;
+  methodology: string;
+  missingData: string[];
+  generatedAtLabel: string;
   factors: {
     id: string;
     version: string;
@@ -26,6 +31,10 @@ export type ReportView = {
     source: { title: string; url: string; locator: string };
   }[];
 };
+
+const DETERMINISTIC_STATEMENT =
+  "Emissions in this report were computed by deterministic code (activity quantity × cited emission factor), " +
+  "not by AI. AI was used only to read source documents and to draft the narrative text.";
 
 const formatTonnes = (value: number) => value.toLocaleString("en-GB", { maximumFractionDigits: 4 });
 
@@ -68,5 +77,9 @@ export function toReportView(report: ReportData, narrative: NarrativeResponse | 
       ? { text: narrative.paragraph, isTotalsOnly: narrative.source === "fallback" }
       : { text: fallbackNarrative(report), isTotalsOnly: true },
     factors: report.factorsUsed.map(toFactorView),
+    deterministicStatement: DETERMINISTIC_STATEMENT,
+    methodology: report.methodology,
+    missingData: report.missingData,
+    generatedAtLabel: formatDateTime(report.generatedAt),
   };
 }
