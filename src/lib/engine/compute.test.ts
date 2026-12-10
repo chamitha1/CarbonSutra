@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { SEED_FACTORS } from "./factors";
 import { UnitMismatchError, computeEmissions } from "./compute";
 
-const factor = (id: string) => SEED_FACTORS.find((f) => f.id === id)!;
+const factor = (id: string) => {
+  const found = SEED_FACTORS.find((f) => f.id === id);
+  if (!found) throw new Error(`unknown factor id ${id}`);
+  return found;
+};
 
 describe("computeEmissions", () => {
   it("1,000 kWh of grid electricity at 0.4242 tCO2/MWh is 0.4242 t", () => {
@@ -23,7 +27,7 @@ describe("computeEmissions", () => {
   });
 
   it("12.5 kg LPG = 36.742 kg = 0.036742 t", () => {
-    expect(computeEmissions({ quantity: 12.5, unit: "kg", factor: factor("IPCC_LPG_STATIONARY") }).tCO2e).toBeCloseTo(0.0367420, 6);
+    expect(computeEmissions({ quantity: 12.5, unit: "kg", factor: factor("IPCC_LPG_STATIONARY") }).tCO2e).toBeCloseTo(0.036742, 10);
   });
 
   it("zero quantity gives zero emissions", () => {
@@ -43,9 +47,18 @@ describe("computeEmissions", () => {
     ["L", "IPCC_LPG_STATIONARY"],
     ["kg", "LK_GRID_AVG"],
     ["L", "LK_GRID_AVG"],
+    ["MWh", "IPCC_DIESEL_MOBILE"],
+    ["MWh", "IPCC_LPG_STATIONARY"],
+    ["kWh", "IPCC_LPG_STATIONARY"],
+    ["kWh", "IPCC_PETROL_MOBILE"],
   ] as const)("rejects %s against %s with a clear error", (unit, id) => {
-    expect(() => computeEmissions({ quantity: 10, unit, factor: factor(id) })).toThrow(UnitMismatchError);
-    expect(() => computeEmissions({ quantity: 10, unit, factor: factor(id) })).toThrow(/does not fit factor/);
+    const run = () => computeEmissions({ quantity: 10, unit, factor: factor(id) });
+    expect(run).toThrow(UnitMismatchError);
+    expect(run).toThrow(/does not fit factor/);
+  });
+
+  it("names the expected unit in the mismatch error", () => {
+    expect(() => computeEmissions({ quantity: 1, unit: "kg", factor: factor("LK_GRID_AVG") })).toThrow(/expected a quantity in "MWh"/);
   });
 
   it.each([-1, NaN, Infinity])("rejects invalid quantity %s", (quantity) => {
