@@ -108,3 +108,9 @@ describe("scoreG4", () => {
     expect(r.raw).toEqual({ answered: 0, invented: 0 });
   });
 });
+
+describe("parseGroundTruth row length", () => {
+  it("names the file when a row has the wrong number of cells", () => {
+    expect(() => parseGroundTruth(`${HEADER}\nceb-01.jpg,electricity_bill`)).toThrow(/ceb-01/);
+  });
+});
