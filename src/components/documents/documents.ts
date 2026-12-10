@@ -87,8 +87,11 @@ export function toDocumentRows(docs: SourceDocument[], sites: { id: string; name
   return sortDocuments(docs).map((d) => ({ ...d, siteName: names.get(d.siteId) ?? "Unknown site" }));
 }
 
-/** Upload time in Sri Lanka time, e.g. "10 Dec 2026, 05:30". */
-export const formatUploadTime = (iso: string) =>
+/** The owner-only route that streams a source document (needs the Bearer token, so fetch it). */
+export const documentFilePath = (documentId: string) => `/api/documents/${encodeURIComponent(documentId)}/file`;
+
+/** A moment in Sri Lanka time, e.g. "10 Dec 2026, 05:30" (upload and confirmation times). */
+export const formatDateTime = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Colombo",
     day: "numeric",

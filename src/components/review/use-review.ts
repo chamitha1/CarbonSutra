@@ -6,12 +6,13 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
-import { authHeader, converters, db } from "@/lib/db/client";
+import { converters, db } from "@/lib/db/client";
 import { paths } from "@/lib/db/collections";
 import { G2ClassificationSchema, type G2Classification } from "@/types/ai";
 import type { ClassifyResponse, CreateActivityRequest, Extraction } from "@/types/api";
 import { ApiRequestError, apiFetch } from "@/components/auth/api";
 import { useAuth } from "@/components/auth/auth-provider";
+import { fetchDocumentBlob } from "@/components/documents/document-file";
 import { useDocuments } from "@/components/documents/use-documents";
 import type { DocumentRow } from "@/components/documents/documents";
 import type { Loadable } from "@/components/loadable";
@@ -97,11 +98,7 @@ export function useDocumentFile(documentId: string): Loadable<string> {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(`/api/documents/${encodeURIComponent(documentId)}/file`, {
-          headers: await authHeader(),
-        });
-        if (!res.ok) throw new Error(`The document could not be loaded (${res.status}).`);
-        const blob = await res.blob();
+        const blob = await fetchDocumentBlob(documentId);
         if (cancelled) return;
         url = URL.createObjectURL(blob);
         setState({ key: documentId, value: { status: "ready", data: url } });

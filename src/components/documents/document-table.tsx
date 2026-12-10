@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { STATUS_DISPLAY, formatUploadTime, type DocumentRow, type StatusTone } from "./documents";
+import { STATUS_DISPLAY, formatDateTime, type DocumentRow, type StatusTone } from "./documents";
 
 const TONE_CLASS: Record<StatusTone, string> = {
   neutral: "bg-muted text-muted-foreground",
@@ -51,7 +51,7 @@ export function DocumentTable({ rows }: { rows: DocumentRow[] }) {
                 {r.fileName}
               </td>
               <td className="px-3 py-2">{r.siteName}</td>
-              <td className="px-3 py-2 whitespace-nowrap">{formatUploadTime(r.uploadedAt)}</td>
+              <td className="px-3 py-2 whitespace-nowrap">{formatDateTime(r.uploadedAt)}</td>
               <td className="px-3 py-2">
                 <StatusBadge status={r.status} />
               </td>
