@@ -13,6 +13,8 @@
     "format": "prettier --write .",
     "check": "npm run typecheck && npm run lint && npm test",
     "seed:factors": "tsx --env-file-if-exists=.env.local scripts/seed-factors.ts",
+    "seed:demo": "tsx --env-file-if-exists=.env.local scripts/seed-demo.ts",
+    "warm:cache": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/warm-extraction-cache.ts",
     "eval": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/evaluate.ts"
   },
   "dependencies": {
