@@ -184,7 +184,7 @@ No TDD for: UI, Firebase wiring, prompts (covered by the B9 evaluation), the B3 
 | 06:30–07:15 | A3 | B3 ADK test (45 min, deployed) |
 | 07:15–09:30 | A3 finished, A4 | B1 commit, B4 |
 | 09:30–11:00 | A5 | B5 |
-| **11:00** | **ADK go/no-go** | |
+| **11:00** | **ADK go/no-go** | Decided GO (see the B3 result comment on #11: ADK runs on Vercel with `serverExternalPackages`; use `gemini-3.5-flash-lite`). |
 | 11:00–13:00 | A6, then A10 | B6, then A10 |
 | **13:00** | **Checkpoint: end-to-end on the deployed URL with 3 real docs. If missed, cut before starting anything new.** | |
 | 13:00–15:00 | A7, A8 | B7, B8 |
