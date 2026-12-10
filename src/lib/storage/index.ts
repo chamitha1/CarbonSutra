@@ -30,14 +30,3 @@ export interface DocumentStore {
   read(storagePath: string): Promise<{ bytes: Uint8Array; mimeType: string }>;
   remove(storagePath: string): Promise<void>;
 }
-
-/**
- * True when `pathname` is a document key inside this user's company (company id === uid),
- * with a single safe file name and no traversal. The upload route issues tokens only for these.
- */
-export function isOwnDocumentPath(uid: string, pathname: string): boolean {
-  const prefix = `companies/${uid}/documents/`;
-  if (!uid || !pathname.startsWith(prefix)) return false;
-  const rest = pathname.slice(prefix.length).split("/");
-  return rest.length === 2 && rest.every((part) => /^[A-Za-z0-9._-]+$/.test(part) && part !== "." && part !== "..");
-}
