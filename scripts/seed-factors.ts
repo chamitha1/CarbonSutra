@@ -20,5 +20,13 @@ const app =
   getApps()[0] ?? initializeApp({ projectId, ...(serviceAccount ? { credential: cert(serviceAccount) } : {}) });
 const col = getFirestore(app).collection(COLLECTIONS.emissionFactors);
 
-const n = await seedFactors({ set: (id, data) => col.doc(id).set(data) });
-console.log(`Seeded ${n} emission factors into ${projectId}.`);
+// Wrapped in a function: tsx compiles this file as CommonJS, which has no top-level await.
+async function main() {
+  const n = await seedFactors({ set: (id, data) => col.doc(id).set(data) });
+  console.log(`Seeded ${n} emission factors into ${projectId}.`);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
