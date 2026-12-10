@@ -1,0 +1,114 @@
+"use client";
+/**
+ * Protected app shell: sends signed-out users to /sign-in, and gives signed-in users the
+ * header (brand, email, sign-out) and navigation. A UI guard only; the API routes verify
+ * the bearer token themselves.
+ */
+import { useEffect, type ReactNode } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  ClipboardCheck,
+  FileChartColumn,
+  FileText,
+  LayoutDashboard,
+  Leaf,
+  LogOut,
+  MessageSquareText,
+  Settings,
+  Table,
+} from "lucide-react";
+import { cn } from "cn";
+import { useAuth } from "@/components/auth/auth-provider";
+import { Button } from "@/components/ui/button";
+
+const NAV = [
+  { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/documents", label: "Documents", icon: FileText },
+  { href: "/review", label: "Review", icon: ClipboardCheck },
+  { href: "/ledger", label: "Ledger", icon: Table },
+  { href: "/report", label: "Report", icon: FileChartColumn },
+  { href: "/questionnaire", label: "Questionnaire", icon: MessageSquareText },
+  { href: "/settings", label: "Settings", icon: Settings },
+] as const;
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const { status, user, signOut } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (status === "signed-out") router.replace("/sign-in");
+  }, [status, router]);
+
+  if (status !== "signed-in") {
+    return (
+      <div className="text-muted-foreground flex min-h-screen items-center justify-center text-sm" aria-busy>
+        Loading…
+      </div>
+    );
+  }
+
+  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <header className="border-b">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
+          <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
+            <Leaf className="size-5 text-green-600" aria-hidden />
+            CarbonSutra
+          </Link>
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="text-muted-foreground hidden truncate text-sm sm:inline">{user.email}</span>
+            <Button variant="outline" size="sm" onClick={() => void signOut()}>
+              <LogOut aria-hidden />
+              Sign out
+            </Button>
+          </div>
+        </div>
+        <nav aria-label="Main" className="mx-auto max-w-6xl overflow-x-auto px-4">
+          <ul className="flex gap-1 pb-2">
+            {NAV.map(({ href, label, icon: Icon }) => (
+              <li key={href}>
+                <Link
+                  href={href}
+                  aria-current={isActive(href) ? "page" : undefined}
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm whitespace-nowrap transition-colors",
+                    isActive(href)
+                      ? "bg-muted text-foreground font-medium"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
+                >
+                  <Icon className="size-4" aria-hidden />
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </header>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
+    </div>
+  );
+}
+
+/** Placeholder body for pages a later ticket fills in. */
+export function ComingSoon({
+  title,
+  ticket,
+  children,
+}: {
+  title: string;
+  ticket: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <p className="text-muted-foreground max-w-2xl">{children}</p>
+      <p className="text-muted-foreground text-xs">Coming in {ticket}.</p>
+    </section>
+  );
+}
