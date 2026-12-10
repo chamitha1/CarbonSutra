@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { checkNumbers } from "./check-numbers";
+
+describe("checkNumbers", () => {
+  it("passes text whose only number is an allowed total", () => {
+    expect(checkNumbers("Total emissions were 1.18275 tCO2e.", [1.18275])).toEqual({ ok: true });
+  });
+
+  it("flags a number that is not in the allowed totals", () => {
+    expect(checkNumbers("Total emissions were 1.18275 tCO2e, up 12 from last year.", [1.18275])).toEqual({
+      ok: false,
+      violations: ["12"],
+    });
+  });
+
+  it("tolerates formatting: thousands separators and trailing zeros match the same value", () => {
+    expect(checkNumbers("Electricity: 1,234.5 tCO2e.", [1234.5])).toEqual({ ok: true });
+    expect(checkNumbers("Electricity: 1234.50 tCO2e.", [1234.5])).toEqual({ ok: true });
+    expect(checkNumbers("Diesel: 1,000 L.", [1000])).toEqual({ ok: true });
+  });
+
+  it("ends a sentence on a number without reading the full stop as a decimal point", () => {
+    expect(checkNumbers("Scope 2 emissions were 0.53025.", [2, 0.53025])).toEqual({ ok: true });
+  });
+
+  it("flags a mis-rounded figure: 1.18 is not 1.18275", () => {
+    expect(checkNumbers("Total emissions were 1.18 tCO2e.", [1.18275])).toEqual({
+      ok: false,
+      violations: ["1.18"],
+    });
+  });
+
+  it("does not treat the 2 in tCO2e or CO2 as a figure", () => {
+    expect(checkNumbers("Emissions of CO2 were 3 tCO2e.", [3])).toEqual({ ok: true });
+  });
+
+  it("flags every invented figure, in order, including repeats of allowed ones", () => {
+    expect(checkNumbers("A 5 and a 1,500.25 and a 5 again, plus 7.", [7])).toEqual({
+      ok: false,
+      violations: ["5", "1,500.25", "5"],
+    });
+  });
+
+  it("flags numbers written as words", () => {
+    expect(checkNumbers("Emissions fell by twelve percent.", [1.18275])).toEqual({
+      ok: false,
+      violations: ["twelve"],
+    });
+    expect(checkNumbers("About two hundred tonnes.", [1.18275])).toEqual({
+      ok: false,
+      violations: ["two", "hundred"],
+    });
+  });
+
+  it("allows a number word whose value is an allowed number", () => {
+    expect(checkNumbers("Across two sites.", [2])).toEqual({ ok: true });
+  });
+});
