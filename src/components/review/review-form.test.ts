@@ -11,6 +11,7 @@ import {
   confirmResult,
   QUEUE_ENTRY_METHOD,
   QUEUE_LABEL,
+  outsideReportingPeriodWarning,
   reviewQueue,
   toCreateActivityRequest,
   validateReviewForm,
@@ -258,5 +259,34 @@ describe("reviewQueue", () => {
       uploaded: "manual",
       failed: "manual",
     });
+  });
+});
+
+describe("outsideReportingPeriodWarning", () => {
+  const fy = { start: "2025-04-01", end: "2026-03-31" };
+
+  it("warns, naming the period, when the bill starts before it", () => {
+    const w = outsideReportingPeriodWarning("2024-11-01", fy);
+    expect(w).toContain("2025-04-01 to 2026-03-31");
+    expect(w).toContain("will be saved");
+  });
+
+  it("warns when the bill starts after it", () => {
+    expect(outsideReportingPeriodWarning("2026-04-01", fy)).not.toBeNull();
+  });
+
+  it("is silent on both boundary days", () => {
+    expect(outsideReportingPeriodWarning("2025-04-01", fy)).toBeNull();
+    expect(outsideReportingPeriodWarning("2026-03-31", fy)).toBeNull();
+  });
+
+  it("goes by the start date only: a bill straddling the boundary is in the period it starts in", () => {
+    expect(outsideReportingPeriodWarning("2026-03-20", fy)).toBeNull();
+  });
+
+  it("is silent while the date is empty or half typed, or the company has not loaded", () => {
+    expect(outsideReportingPeriodWarning("", fy)).toBeNull();
+    expect(outsideReportingPeriodWarning("2024-1", fy)).toBeNull();
+    expect(outsideReportingPeriodWarning("2024-11-01", null)).toBeNull();
   });
 });
