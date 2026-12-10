@@ -86,6 +86,23 @@ describe("checkNumbers", () => {
     });
   });
 
+  it("does not let figures hide against letters: FY2024, Q3, LKR1500000, 1.18275e3", () => {
+    expect(checkNumbers("FY2024 saved LKR1500000.", [])).toEqual({ ok: false, violations: ["2024", "1500000"] });
+    expect(checkNumbers("Q3 was high.", [])).toEqual({ ok: false, violations: ["3"] });
+    expect(checkNumbers("About 1.18275e3 tCO2e.", [1.18275])).toEqual({ ok: false, violations: ["3"] });
+  });
+
+  it("treats CO2 unit spellings as units, not figures", () => {
+    expect(checkNumbers("3tCO2e, 5 kgCO2e and CO2 and tCO2eq.", [3, 5])).toEqual({ ok: true });
+  });
+
+  it("flags digits from other numeral systems instead of ignoring them", () => {
+    expect(checkNumbers("Emissions of \u0661\u0662\u0660 t.", [120])).toEqual({
+      ok: false,
+      violations: ["\u0661\u0662\u0660"],
+    });
+  });
+
   it("allows a number word whose value is an allowed number", () => {
     expect(checkNumbers("Across two sites.", [2])).toEqual({ ok: true });
   });

@@ -3,8 +3,10 @@ const EPSILON = 1e-9; // absorbs float noise in stored totals, far below any rou
 export type NumberCheck = { ok: true } | { ok: false; violations: string[] };
 
 // A run of digits joined by "," or "." is one token, so "1,25,000" is never read as just "1".
-// Digits glued to a preceding letter (the 2 in "tCO2e") are part of a word, not a figure.
-const DIGIT_FIGURE = /(?<![\p{L}\d])(?<!\d[.,])(?:\d+(?:[.,]\d+)*|\.\d+)/gu;
+// Any Unicode decimal digit counts, so other numeral systems cannot hide a figure.
+const DIGIT_FIGURE = /(?<!\p{Nd})(?<!\p{Nd}[.,])(?:\p{Nd}+(?:[.,]\p{Nd}+)*|\.\p{Nd}+)/gu;
+// CO2 in tCO2e, kgCO2e, CO2eq is a unit, not a figure. Blanked out (same length) before scanning.
+const CO2_UNIT = /(?:k?g|t|m)?CO2(?:e|eq)?/gi;
 const PLAIN_OR_THOUSANDS = /^(?:\d{1,3}(?:,\d{3})+|\d+)?(?:\.\d+)?$/;
 
 const NUMBER_WORDS: Record<string, number> = {
@@ -24,7 +26,8 @@ type Figure = { index: number; raw: string; value: number };
  * Every figure in the text, digits and number words, in text order. A digit token that is not
  * plain ("1234.5") or thousands-grouped ("1,234.5") gets value NaN, so it can never be allowed.
  */
-export function extractFigures(text: string): Figure[] {
+export function extractFigures(raw: string): Figure[] {
+  const text = raw.replace(CO2_UNIT, (u) => " ".repeat(u.length));
   const found: Figure[] = [];
   for (const m of text.matchAll(DIGIT_FIGURE)) {
     const value = PLAIN_OR_THOUSANDS.test(m[0]) ? Number(m[0].replaceAll(",", "")) : NaN;

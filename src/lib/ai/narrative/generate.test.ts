@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { fixtureReport } from "@/lib/fixtures";
 import { GeminiConfigError } from "./errors";
+import { allowedNumbersFor, stripKnownPhrases } from "./allowed-numbers";
+import { checkNumbers } from "./check-numbers";
+import { fallbackNarrative } from "./fallback";
 import { generateNarrative } from "./generate";
 
 const GOOD = "Scope 1 emissions were 0.6525 tCO2e and Scope 2 emissions were 0.53025 tCO2e.";
@@ -47,11 +50,35 @@ describe("generateNarrative", () => {
     expect(draft).toHaveBeenCalledTimes(1);
   });
 
+  it("does not let date parts or scope numbers excuse invented figures: 3% and 4 sites", async () => {
+    const draft = vi.fn().mockResolvedValue("Emissions rose 3% and 4 sites missed targets, in Scope 1.");
+    const result = await generateNarrative(fixtureReport, draft);
+    expect(result.source).toBe("fallback");
+  });
+
+  it("accepts the period as ISO dates, Scope 1 and 2 labels, and the real site count", async () => {
+    const text =
+      "From 2025-04-01 to 2026-03-31, Ceylon Demo Textiles recorded 1.18275 tCO2e across 2 sites: " +
+      "0.6525 tCO2e in Scope 1 and 0.53025 tCO2e in Scope 2.";
+    const result = await generateNarrative(fixtureReport, async () => text);
+    expect(result.source).toBe("gemini");
+  });
+
+  it("rejects a blank paragraph", async () => {
+    const result = await generateNarrative(fixtureReport, async () => "   ");
+    expect(result.source).toBe("fallback");
+  });
+
   it("the fallback paragraph itself passes the number check, even when totals carry float noise", async () => {
     const noisy = { ...fixtureReport, totals: { scope1: 0.1, scope2: 0.2, total: 0.1 + 0.2 } };
     const result = await generateNarrative(noisy, async () => null);
     expect(result.source).toBe("fallback");
     expect(result.paragraph).toContain("0.3 tCO2e");
     expect(result.paragraph).not.toContain("0.30000000000000004");
+  });
+
+  it("the fallback template passes the same number check the model output must pass", () => {
+    const text = stripKnownPhrases(fallbackNarrative(fixtureReport), fixtureReport);
+    expect(checkNumbers(text, allowedNumbersFor(fixtureReport))).toEqual({ ok: true });
   });
 });

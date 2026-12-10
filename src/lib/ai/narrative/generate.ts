@@ -1,5 +1,5 @@
 import type { NarrativeResponse, ReportData } from "@/types/api";
-import { allowedNumbersFor } from "./allowed-numbers";
+import { allowedNumbersFor, stripKnownPhrases } from "./allowed-numbers";
 import { checkNumbers } from "./check-numbers";
 import { GeminiConfigError } from "./errors";
 import { fallbackNarrative } from "./fallback";
@@ -20,9 +20,9 @@ export async function generateNarrative(report: ReportData, draft: Draft): Promi
   let rejected: string[] | undefined;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     try {
-      const paragraph = await draft(report, rejected);
+      const paragraph = (await draft(report, rejected))?.trim();
       if (paragraph) {
-        const check = checkNumbers(paragraph, allowed);
+        const check = checkNumbers(stripKnownPhrases(paragraph, report), allowed);
         if (check.ok) return { paragraph, source: "gemini", totals: report.totals };
         rejected = check.violations;
       }

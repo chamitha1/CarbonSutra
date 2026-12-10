@@ -1,6 +1,7 @@
 import "server-only";
 import { GoogleGenAI } from "@google/genai";
 import { GeminiConfigError } from "./errors";
+import { tidy } from "./tidy";
 import { G3NarrativeSchema } from "@/types/ai";
 import type { ReportData } from "@/types/api";
 
@@ -11,17 +12,25 @@ const SYSTEM = `You draft one short paragraph (3 to 5 sentences) for a company's
 Use only the figures in the JSON the user sends. Copy each figure exactly as written, with every digit.
 Never round, convert, add, subtract, compare, or compute anything. Never state a percentage, a change
 over time or a ranking that needs arithmetic. Write counts such as "2 sites" as digits taken from the data.
-Do not mention any other number, including dates other than the period given. Units are tonnes of CO2e (tCO2e).
+Write the period exactly as two ISO dates from the data, for example 2025-04-01 to 2026-03-31, and name scopes as "Scope 1" and "Scope 2".
+Do not mention any other number, date, year or quarter. Units are tonnes of CO2e (tCO2e).
 Reply with JSON only: {"paragraph": string}.`;
 
 /** The model sees computed totals and breakdowns only: no documents, no factors, no personal data. */
 function promptFacts(report: ReportData) {
+  const t = report.totals;
   return {
     company: report.company.name,
     period: report.period,
-    totals_tCO2e: report.totals,
-    bySite_tCO2e: report.bySite.map(({ siteName, scope1, scope2, total }) => ({ siteName, scope1, scope2, total })),
-    byCategory: report.byCategory,
+    siteCount: report.bySite.length,
+    totals_tCO2e: { scope1: tidy(t.scope1), scope2: tidy(t.scope2), total: tidy(t.total) },
+    bySite_tCO2e: report.bySite.map((s) => ({
+      siteName: s.siteName,
+      scope1: tidy(s.scope1),
+      scope2: tidy(s.scope2),
+      total: tidy(s.total),
+    })),
+    byCategory: report.byCategory.map((c) => ({ ...c, quantity: tidy(c.quantity), tCO2e: tidy(c.tCO2e) })),
     missingData: report.missingData,
   };
 }
@@ -29,7 +38,7 @@ function promptFacts(report: ReportData) {
 /** On the retry, name the figures that were rejected so the model does not repeat them. */
 const retryNote = (rejected?: string[]) =>
   rejected?.length
-    ? `\n\nYour previous draft was rejected because it used figures that are not in the data: ${rejected.join(", ")}. Use only figures copied exactly from the data.`
+    ? `\n\nYour previous draft was rejected because it used figures that are not in the data: ${rejected.filter((r) => /^[\p{Nd}\p{L}.,]{1,20}$/u.test(r)).join(", ")}. Use only figures copied exactly from the data.`
     : "";
 
 /** One Gemini call. Throws on transport errors; returns null when the reply fails its schema. */
