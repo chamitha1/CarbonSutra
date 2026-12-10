@@ -61,6 +61,13 @@ describe("answerQuestionnaire", () => {
     expect(res.answers[0]).toMatchObject({ status: "needs_data", missing: "renewables" });
   });
 
+  it("number-checks a model-declared needs_data answer too", async () => {
+    const reply = one({ status: "needs_data", answer: "Roughly 4,200 tCO2e, but exact data is unavailable.", toolCitations: [] });
+    const res = await answerQuestionnaire(fixtureReport, "Q", runner(reply));
+    expect(res.answers[0].answer).not.toContain("4,200");
+    expect(res.answers[0].missing).toMatch(/4,200/);
+  });
+
   it("throws AgentOutputError when the reply fails the G4 schema", async () => {
     await expect(answerQuestionnaire(fixtureReport, "Q", runner({ answers: "nope" }))).rejects.toBeInstanceOf(
       AgentOutputError,

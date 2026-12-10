@@ -66,7 +66,12 @@ export async function answerQuestionnaire(
 
   const allowed = allowedNumbers(report);
   const answers = parsed.data.answers.map((a) => {
-    if (a.status === "needs_data") return a;
+    if (a.status === "needs_data") {
+      // The model's own wording still reaches the buyer, so it gets the same number check.
+      const text = stripKnownPhrases(`${a.answer} ${a.missing ?? ""}`, report);
+      const check = checkNumbers(text, allowed);
+      return check.ok ? a : needsData(a.question, `Figures not found in the report: ${check.violations.join(", ")}`);
+    }
     const citations = [...new Set(a.toolCitations)];
     if (citations.length === 0 || citations.some((c) => !called.has(c))) {
       return needsData(a.question, "The answer did not cite a tool the agent used.");

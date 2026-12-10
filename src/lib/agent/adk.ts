@@ -26,11 +26,15 @@ function parseModelJson(text: string): unknown {
   }
 }
 
+/** A Gemini function response must be a JSON object, so array results are wrapped. */
+export const asObject = (result: unknown): Record<string, unknown> =>
+  Array.isArray(result) ? { result } : (result as Record<string, unknown>);
+
 export const adkRunner: AgentRunner = {
   name: "adk",
   async run(questionnaire, tools) {
     const functionTools = TOOL_NAMES.map(
-      (name) => new FunctionTool({ name, description: TOOL_DESCRIPTIONS[name], execute: () => tools[name]() }),
+      (name) => new FunctionTool({ name, description: TOOL_DESCRIPTIONS[name], execute: async () => asObject(await tools[name]()) }),
     );
     const agent = new LlmAgent({
       name: "questionnaire_agent",
