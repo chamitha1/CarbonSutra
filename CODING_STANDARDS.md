@@ -13,3 +13,7 @@ A check that guards a write to the same record (a document not yet confirmed, a 
 ## Choose the newest, then validate it
 
 Selecting a versioned record (factor, schema) picks the newest first, then validates that one and fails loudly. Filtering out invalid versions before picking silently pins callers to an older version.
+
+## Model text is checked in every branch
+
+Any model-written text that reaches a user passes its Zod schema and the number check in every status or fallback branch, not only the happy path. A `needs_data` answer's wording can carry an invented figure as easily as an `answered` one. Tool results sent to Gemini are JSON objects: wrap arrays (`{ result: [...] }`).
