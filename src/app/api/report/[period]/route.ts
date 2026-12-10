@@ -1,6 +1,6 @@
 // B6: GET /api/report/<PeriodId>. Fixture fallback only for local UI work
 // (AUTH_DISABLED + no Firebase service account).
-import { handle, requireUser } from "@/lib/auth/server";
+import { handle, requireUser, useFixtures } from "@/lib/auth/server";
 import { fixtureReport } from "@/lib/fixtures";
 import { productionReportDeps } from "@/lib/report/deps";
 import { loadReport } from "@/lib/report/load";
@@ -11,11 +11,7 @@ export const GET = handle<RouteContext<"/api/report/[period]">>(async (request, 
   const user = await requireUser(request);
   const period = parsePeriodId(PeriodIdSchema.parse((await ctx.params).period));
 
-  if (
-    process.env.NODE_ENV !== "production" &&
-    process.env.AUTH_DISABLED === "true" &&
-    !process.env.FIREBASE_SERVICE_ACCOUNT_KEY
-  ) {
+  if (useFixtures()) {
     return Response.json({ ...fixtureReport, period } satisfies ReportResponse);
   }
 

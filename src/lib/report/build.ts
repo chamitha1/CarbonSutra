@@ -107,7 +107,15 @@ export function buildReport({ company, period, sites, activities: all, factors, 
 
   let scope1 = 0;
   let scope2 = 0;
-  const siteTotals = new Map(sites.map((s) => [s.id, { scope1: 0, scope2: 0 }]));
+  // An activity whose site is gone still counts in the totals, so it gets its own row (named by id).
+  const knownIds = new Set(sites.map((s) => s.id));
+  const reportSites = [
+    ...sites,
+    ...[...new Set(activities.map((a) => a.siteId))]
+      .filter((id) => !knownIds.has(id))
+      .map((id) => ({ id, companyId: company.id, name: id })),
+  ];
+  const siteTotals = new Map(reportSites.map((s) => [s.id, { scope1: 0, scope2: 0 }]));
   const categoryTotals = new Map<Category, { quantity: number; tCO2e: number }>();
   const pinned = new Set<string>();
 
@@ -142,7 +150,7 @@ export function buildReport({ company, period, sites, activities: all, factors, 
     company: { id: company.id, name: company.name },
     period,
     totals: { scope1: round(scope1), scope2: round(scope2), total: round(scope1 + scope2) },
-    bySite: sites.map((s) => {
+    bySite: reportSites.map((s) => {
       const t = siteTotals.get(s.id)!;
       return {
         siteId: s.id,

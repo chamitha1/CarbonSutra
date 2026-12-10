@@ -155,6 +155,12 @@ describe("buildReport", () => {
     expect(missingData).not.toContain("Kandy Factory: no electricity bills uploaded for the period.");
   });
 
+  it("keeps the site breakdown adding up when an activity's site no longer exists", () => {
+    const { bySite, totals } = buildReport(input([act({ id: "x", siteId: "gone", tCO2e: 0.5 })]));
+    expect(bySite.find((s) => s.siteId === "gone")).toMatchObject({ scope2: 0.5, total: 0.5 });
+    expect(bySite.reduce((n, s) => n + s.total, 0)).toBe(totals.total);
+  });
+
   it("returns a zeroed report with data-gap notes for an empty ledger", () => {
     const report = buildReport(input([]));
     expect(report.totals).toEqual({ scope1: 0, scope2: 0, total: 0 });
