@@ -5,7 +5,8 @@ import { DocumentStatusSchema } from "@/types/domain";
 import {
   STATUS_DISPLAY,
   buildSourceDocument,
-  formatUploadTime,
+  documentFilePath,
+  formatDateTime,
   safeFileName,
   sha256Hex,
   sortDocuments,
@@ -99,8 +100,15 @@ describe("toDocumentRows", () => {
   });
 });
 
-describe("formatUploadTime", () => {
+describe("formatDateTime", () => {
   it("shows Sri Lanka time (UTC+05:30)", () => {
-    expect(formatUploadTime("2026-12-10T00:00:00Z")).toBe("10 Dec 2026, 05:30");
+    expect(formatDateTime("2026-12-10T00:00:00Z")).toBe("10 Dec 2026, 05:30");
+  });
+});
+
+describe("documentFilePath", () => {
+  it("is the owner-only file route for a document, with the id URL-encoded", () => {
+    expect(documentFilePath("doc-ceb-apr")).toBe("/api/documents/doc-ceb-apr/file");
+    expect(documentFilePath("a/b c")).toBe("/api/documents/a%2Fb%20c/file");
   });
 });

@@ -1,31 +1,32 @@
 "use client";
 
 import { useState } from "react";
-import { authHeader } from "@/lib/db/client";
+import { fetchDocumentBlob } from "@/components/documents/document-file";
 
 /**
  * Opens the original document in a new tab. The file route needs the Bearer token, so a plain
- * link cannot work: the file is fetched and shown through a blob URL.
+ * link cannot work: the file is fetched and shown through a blob URL. Problems show inline, so
+ * the user never loses their place on the ledger.
  */
 export function SourceDocumentLink({ documentId, label }: { documentId: string; label: string }) {
-  const [failed, setFailed] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
 
   async function open() {
-    setFailed(false);
+    setProblem(null);
     // Opened synchronously from the click so the browser's popup blocker allows it.
     const tab = window.open("", "_blank");
+    if (!tab) {
+      setProblem("Your browser blocked the new tab. Allow pop-ups for this site and try again.");
+      return;
+    }
     try {
-      const res = await fetch(`/api/documents/${encodeURIComponent(documentId)}/file`, {
-        headers: await authHeader(),
-      });
-      if (!res.ok) throw new Error(String(res.status));
-      const url = URL.createObjectURL(await res.blob());
-      if (tab) tab.location.href = url;
-      else window.location.href = url;
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    } catch {
-      tab?.close();
-      setFailed(true);
+      const url = URL.createObjectURL(await fetchDocumentBlob(documentId));
+      tab.location.href = url;
+      // The tab reads the blob as it loads; keep the URL alive long enough for a large PDF.
+      setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000);
+    } catch (e) {
+      tab.close();
+      setProblem(e instanceof Error ? e.message : "Could not open the document.");
     }
   }
 
@@ -39,9 +40,9 @@ export function SourceDocumentLink({ documentId, label }: { documentId: string; 
       >
         {label}
       </button>
-      {failed && (
-        <span role="alert" className="text-destructive text-xs">
-          Could not open the document.
+      {problem && (
+        <span role="alert" className="text-destructive max-w-48 text-xs">
+          {problem}
         </span>
       )}
     </span>

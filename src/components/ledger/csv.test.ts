@@ -9,6 +9,7 @@ const HEADER = [
   "site",
   "scope",
   "category",
+  "entry_method",
   "quantity",
   "unit",
   "tco2e",
@@ -75,6 +76,18 @@ describe("ledgerToCsv", () => {
 
     expect(first.split(",")[column]).toBe("/api/documents/doc-ceb-apr/file");
     expect(second.split(",")[column]).toBe("");
+  });
+
+  it("marks how each row was entered, including a manual entry that has a source document", () => {
+    const manualWithDocument = fixtureLedgerRows.find((r) => r.id === "act-diesel-apr")!;
+    const aiRow = fixtureLedgerRows.find((r) => r.id === "act-ceb-apr")!;
+
+    const [header, manual, ai] = ledgerToCsv([manualWithDocument, aiRow]).split("\r\n");
+    const column = header.split(",").indexOf("entry_method");
+
+    expect(manual.split(",")[column]).toBe("manual");
+    expect(manual).toContain("/api/documents/doc-diesel-apr/file");
+    expect(ai.split(",")[column]).toBe("ai");
   });
 
   it("writes only the header for an empty ledger", () => {

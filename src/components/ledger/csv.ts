@@ -1,3 +1,4 @@
+import { documentFilePath } from "@/components/documents/documents";
 import type { LedgerRow } from "@/types/api";
 
 const COLUMNS: { header: string; value: (row: LedgerRow) => string }[] = [
@@ -7,6 +8,7 @@ const COLUMNS: { header: string; value: (row: LedgerRow) => string }[] = [
   { header: "site", value: (r) => r.siteName },
   { header: "scope", value: (r) => String(r.scope) },
   { header: "category", value: (r) => r.category },
+  { header: "entry_method", value: (r) => r.entryMethod },
   { header: "quantity", value: (r) => String(r.quantity) },
   { header: "unit", value: (r) => r.unit },
   { header: "tco2e", value: (r) => String(r.tCO2e) },
@@ -16,7 +18,7 @@ const COLUMNS: { header: string; value: (row: LedgerRow) => string }[] = [
   { header: "source_document_id", value: (r) => r.sourceDocumentId ?? "" },
   {
     header: "source_document_url",
-    value: (r) => (r.sourceDocumentId ? `/api/documents/${r.sourceDocumentId}/file` : ""),
+    value: (r) => (r.sourceDocumentId ? documentFilePath(r.sourceDocumentId) : ""),
   },
   { header: "source_file_name", value: (r) => r.sourceFileName ?? "" },
   { header: "confirmed_by", value: (r) => r.confirmedBy },

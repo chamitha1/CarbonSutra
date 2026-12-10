@@ -20,7 +20,7 @@ describe("toLedgerDisplayRows", () => {
       id: "act-diesel-apr",
       siteName: "Kandy Factory",
       category: "Diesel (stationary)",
-      scope: 1,
+      scope: "Scope 1",
       quantity: "200 L",
       tCO2e: "0.54",
       factorLabel: "IPCC_DIESEL_STATIONARY · fixture",
@@ -46,6 +46,18 @@ describe("toLedgerDisplayRows", () => {
     expect(a.document).toEqual({ id: "doc-ceb-apr", label: "ceb-apr-2025.jpg" });
     expect(b.document).toEqual({ id: "doc-lpg-apr", label: "Source document" });
     expect(c.document).toBeNull();
+  });
+
+  it("carries the entry method, so a manual entry is marked even when it has a source document", () => {
+    const manualWithDocument = rowById("act-diesel-apr");
+    const aiRow = rowById("act-ceb-apr");
+
+    const [manual, ai] = toLedgerDisplayRows([manualWithDocument, aiRow]);
+
+    expect(manualWithDocument.sourceDocumentId).not.toBeNull();
+    expect(manual.entryMethod).toBe("manual");
+    expect(manual.document).not.toBeNull();
+    expect(ai.entryMethod).toBe("ai");
   });
 
   it("links the factor to its citation", () => {

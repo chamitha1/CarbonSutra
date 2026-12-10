@@ -1,5 +1,3 @@
-"use client";
-
 import type { LedgerDisplayRow } from "./ledger";
 import { SourceDocumentLink } from "./source-document-link";
 
@@ -33,7 +31,14 @@ export function LedgerTable({ rows }: { rows: LedgerDisplayRow[] }) {
             <tr key={r.id} className="border-t">
               <td className="px-3 py-2 whitespace-nowrap">{r.period}</td>
               <td className="px-3 py-2">{r.siteName}</td>
-              <td className="px-3 py-2">{r.category}</td>
+              <td className="px-3 py-2">
+                {r.category}
+                {r.entryMethod === "manual" && (
+                  <span className="bg-muted text-muted-foreground ml-2 rounded-full px-2 py-0.5 text-xs font-medium">
+                    Manual
+                  </span>
+                )}
+              </td>
               <td className="px-3 py-2">{r.scope}</td>
               <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">{r.quantity}</td>
               <td className="px-3 py-2 text-right tabular-nums">{r.tCO2e}</td>
@@ -52,7 +57,7 @@ export function LedgerTable({ rows }: { rows: LedgerDisplayRow[] }) {
                 {r.document ? (
                   <SourceDocumentLink documentId={r.document.id} label={r.document.label} />
                 ) : (
-                  <span className="text-muted-foreground">Manual entry, no document</span>
+                  <span className="text-muted-foreground">No document</span>
                 )}
               </td>
               <td className="px-3 py-2">{r.confirmedBy}</td>

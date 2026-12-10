@@ -2,7 +2,7 @@
 
 import { ExportCsvButton } from "@/components/ledger/export-csv-button";
 import { LedgerTable } from "@/components/ledger/ledger-table";
-import { toLedgerDisplayRows } from "@/components/ledger/ledger";
+import { formatPeriod, toLedgerDisplayRows } from "@/components/ledger/ledger";
 import { useLedger } from "@/components/ledger/use-ledger";
 
 /** Every confirmed activity with its evidence, factor, confirmer and timestamp, plus the audit CSV. */
@@ -18,6 +18,11 @@ export default function LedgerPage() {
             Every confirmed activity with its source document, emission factor and version, confirmer and
             timestamp. Export the audit trail as CSV.
           </p>
+          {ledger.status === "ready" && (
+            <p className="text-sm font-medium">
+              Period: {formatPeriod(ledger.data.period.start, ledger.data.period.end)}
+            </p>
+          )}
         </div>
         {ledger.status === "ready" && <ExportCsvButton ledger={ledger.data} />}
       </div>

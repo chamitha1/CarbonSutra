@@ -1,9 +1,11 @@
 /**
  * Pure display helpers for the ledger table (no React, no fetching), so they can be unit-tested.
  */
-import { formatUploadTime } from "@/components/documents/documents";
+import { formatDateTime } from "@/components/documents/documents";
 import type { LedgerRow } from "@/types/api";
-import type { Category, Period, Scope } from "@/types/domain";
+import type { Activity, Category, Period } from "@/types/domain";
+
+type EntryMethod = Activity["entryMethod"];
 
 const CATEGORY_LABEL: Record<Category, string> = {
   grid_electricity: "Grid electricity",
@@ -19,7 +21,7 @@ const formatDate = (isoDate: string) =>
     new Date(`${isoDate}T00:00:00Z`),
   );
 
-const formatPeriod = (start: string, end: string) =>
+export const formatPeriod = (start: string, end: string) =>
   start === end ? formatDate(start) : `${formatDate(start)} – ${formatDate(end)}`;
 
 export const auditCsvFileName = (period: Period) => `carbonsutra-audit-${period.start}_${period.end}.csv`;
@@ -29,7 +31,8 @@ export type LedgerDisplayRow = {
   period: string;
   siteName: string;
   category: string;
-  scope: Scope;
+  scope: string; // "Scope 1" or "Scope 2"
+  entryMethod: EntryMethod;
   quantity: string;
   tCO2e: string;
   factorLabel: string;
@@ -46,7 +49,8 @@ export function toLedgerDisplayRows(rows: LedgerRow[]): LedgerDisplayRow[] {
     period: formatPeriod(r.periodStart, r.periodEnd),
     siteName: r.siteName,
     category: CATEGORY_LABEL[r.category],
-    scope: r.scope,
+    scope: `Scope ${r.scope}`,
+    entryMethod: r.entryMethod,
     quantity: `${r.quantity.toLocaleString("en-GB")} ${r.unit}`,
     tCO2e: r.tCO2e.toLocaleString("en-GB", { maximumFractionDigits: 4 }),
     factorLabel: `${r.factorId} · ${r.factorVersion}`,
@@ -55,6 +59,6 @@ export function toLedgerDisplayRows(rows: LedgerRow[]): LedgerDisplayRow[] {
       ? { id: r.sourceDocumentId, label: r.sourceFileName ?? "Source document" }
       : null,
     confirmedBy: r.confirmedBy,
-    confirmedAt: formatUploadTime(r.confirmedAt),
+    confirmedAt: formatDateTime(r.confirmedAt),
   }));
 }
