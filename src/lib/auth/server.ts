@@ -40,6 +40,8 @@ export function handle<C>(fn: (request: Request, ctx: C) => Promise<Response>) {
     } catch (err) {
       if (err instanceof AuthError) return Response.json({ error: err.message }, { status: 401 });
       if (err instanceof Error && err.name === "ZodError") {
+        // Paths only, never values: the response body is invisible on the dashboard and documents hold company data.
+        console.warn("Invalid request or stored data at", request.url, (err as { issues?: { path: unknown[] }[] }).issues?.map((i) => i.path.join(".")));
         return Response.json(
           { error: "Invalid request", details: (err as { issues?: unknown }).issues },
           { status: 400 },

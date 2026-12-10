@@ -14,6 +14,8 @@ Document-first Scope 1 & 2 carbon accounting for Sri Lankan companies. Brief, is
 
 Conventional commits (`feat:`, `fix:`, `test:`, `chore:`, `docs:`). Branch per issue `feat/<issue-number>-<slug>`, PR into `main`, rebase on `main` before merging. `main` must always build and deploy: `npm run check` (typecheck, lint, test) runs in the pre-push hook. Enable hooks once per clone: `git config core.hooksPath .githooks`.
 
+Each agent session works in its own worktree: `git worktree add ../CarbonSutra-<issue> -b feat/<issue>-<slug> origin/main`, then `npm ci` there. Sessions sharing one working tree commit each other's edits and move each other's HEAD.
+
 ## Structure and review
 
 Route logic is a function in `src/lib/<area>/` with injected dependencies, unit-tested; `deps.ts` in that folder wires production I/O; the route stays thin. Reference: `src/lib/ai/extract.ts`. Reviewers also apply `CODING_STANDARDS.md`.
