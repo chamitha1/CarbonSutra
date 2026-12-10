@@ -58,6 +58,7 @@ export function parseGroundTruth(csv: string): TruthRow[] {
   const fileCol = names.indexOf("file");
   if (fileCol < 0) throw new Error('Ground-truth CSV needs a "file" column');
   return body.map((cells) => {
+    if (cells.length !== names.length) throw new Error(`Ground-truth row has ${cells.length} cells, expected ${names.length}: ${cells[fileCol] ?? cells[0]}`);
     const row: TruthRow = { file: cells[fileCol].trim(), fields: {} };
     for (const name of G1_FIELD_NAMES) {
       const cell = cells[names.indexOf(name)]?.trim();

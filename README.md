@@ -74,7 +74,7 @@ Measured with `npm run eval` (`scripts/evaluate.ts`, scoring in `src/lib/eval/sc
 - **G2**: the G1 output for each file is classified. "Valid" means the raw reply parses as a factor id from the enum or `unclassifiable` (target 100%). It is also compared with the labelled `factorId`.
 - **G4**: the 15 questions in `eval/g4-questions.txt` (some deliberately unanswerable, such as Scope 3 and reduction targets) are run through the ADK agent against the demo report. We count answered questions and invented figures twice: in the model's raw reply, and after the guard in `answerQuestionnaire`. Target: 10 or more answered and zero invented figures shown.
 
-The sample documents are never committed (`eval/docs/` is git-ignored: PDPA, and the Gemini free tier may train on submitted content). Only `eval/results.md`, which holds counts and percentages, is committed.
+The sample documents are never committed (`eval/docs/` is git-ignored: PDPA, and the Gemini free tier may train on submitted content). `eval/ground-truth.csv` is also git-ignored because it holds account numbers; label them masked (last four characters). Only `eval/results.md`, which holds counts and percentages, is committed once the run is done.
 
 **Results**
 

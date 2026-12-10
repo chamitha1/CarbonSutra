@@ -52,7 +52,7 @@ async function runG1AndG2(report: string[], stages: Set<string>) {
       const accepted = acceptExtraction(raw);
       if (accepted.status === "invalid") {
         runs.push({ file: row.file, result: { kind: "failed", error: `invalid output: ${accepted.error}` } });
-        g2.push({ file: row.file, raw: null }); // nothing to classify: counted as an invalid G2 output
+        // Nothing to classify: a G1 failure is reported under G1, not counted against G2.
       } else {
         runs.push({ file: row.file, result: { kind: "ok", fields: accepted.fields } });
         if (stages.has("g2")) g2.push({ file: row.file, raw: await callGeminiG2(accepted.fields).catch(() => null) });
@@ -100,7 +100,7 @@ async function runG4(report: string[]) {
   );
   const s = scoreG4(fixtureReport, rawReply, final);
   report.push(
-    `## G4: questionnaire agent over ${questions.length} questions`,
+    `## G4: questionnaire agent over ${questions.length} questions (${final.answers.length} answers returned)`,
     "",
     "| | Answered | Invented figures |",
     "|---|---|---|",
