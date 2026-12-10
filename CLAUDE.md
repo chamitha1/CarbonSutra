@@ -32,7 +32,7 @@ This Next.js has breaking changes from older versions. Read the relevant guide i
 
 `npm run dev` · `npm run check` · `npm test` · `npm run build`. Local development against fixtures: copy `.env.example` to `.env.local` (`AUTH_DISABLED=true`).
 
-Populate or refresh emission factors with `npm run seed:factors` (needs `FIREBASE_SERVICE_ACCOUNT_KEY` and `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, see `.env.example`). Keep service account key files outside the repo folder.
+Populate or refresh emission factors with `npm run seed:factors` (needs `FIREBASE_SERVICE_ACCOUNT_KEY`; `NEXT_PUBLIC_FIREBASE_PROJECT_ID` only if the key has no `project_id`, see `.env.example`). Keep service account key files outside the repo folder.
 
 ## Agent skills
 
