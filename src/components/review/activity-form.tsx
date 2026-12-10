@@ -118,6 +118,8 @@ export function ReviewForm({
 
   const units: readonly Unit[] = values.factorId ? FACTOR_UNITS[values.factorId] : UnitSchema.options;
   const suggestion = values.suggestion;
+  // The confirm route rejects a site that differs from the source document's site.
+  const siteLocked = source !== null;
 
   return (
     <form onSubmit={handleSubmit} noValidate className="bg-card flex flex-col gap-4 rounded-lg border p-4">
@@ -157,6 +159,7 @@ export function ReviewForm({
           "Site",
           <select
             {...inputProps("siteId")}
+            disabled={busy || siteLocked}
             value={values.siteId}
             onChange={(e) => set("siteId", e.target.value)}
           >

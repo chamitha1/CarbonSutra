@@ -142,9 +142,9 @@ export function useConfirmActivity() {
     } catch (e) {
       const message =
         e instanceof ApiRequestError
-          ? `The server could not save this activity (${e.message}).`
-          : "Network error.";
-      return { kind: "needs-review", message: `${message} It stays in the review queue.` };
+          ? `The server did not save this activity: ${e.message}.`
+          : "Network error: the activity was not saved. Try again.";
+      return { kind: "needs-review", message };
     } finally {
       setBusy(false);
     }
