@@ -25,6 +25,36 @@ describe("parseServiceAccountKey", () => {
     expect(parseServiceAccountKey(b64)?.projectId).toBe("demo");
   });
 
+  describe("values as they get mangled when pasted into a dashboard", () => {
+    const json = JSON.stringify(key);
+    const b64 = Buffer.from(json).toString("base64");
+
+    it.each([
+      ["raw JSON wrapped in double quotes", `"${json.replace(/"/g, '\\"')}"`],
+      ["raw JSON wrapped in single quotes", `'${json}'`],
+      ["base64 wrapped in quotes", `"${b64}"`],
+      ["base64 with line breaks", b64.replace(/(.{20})/g, "$1\n")],
+      ["base64url", b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")],
+      ["raw JSON with a BOM", `﻿${json}`],
+      ["base64 of a UTF-16 file (PowerShell Out-File)", Buffer.from(`﻿${json}`, "utf16le").toString("base64")],
+      ["base64 of a file with a UTF-8 BOM", Buffer.from(`﻿${json}`, "utf8").toString("base64")],
+    ])("accepts %s", (_name, value) => {
+      expect(parseServiceAccountKey(value)?.projectId).toBe("demo");
+    });
+  });
+
+  it("reports the shape of a bad value, never the value", () => {
+    const secret = "AKIA-super-secret-value";
+    try {
+      parseServiceAccountKey(`not-json-${secret}`);
+      expect.unreachable();
+    } catch (e) {
+      const msg = String(e);
+      expect(msg).toMatch(/length \d+/);
+      expect(msg).not.toContain(secret);
+    }
+  });
+
   it("rejects invalid input without echoing it", () => {
     expect(() => parseServiceAccountKey("{not json")).toThrow(/not valid JSON/);
     expect(() => parseServiceAccountKey('{"project_id":"x"}')).toThrow(/must contain/);
