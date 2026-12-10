@@ -49,7 +49,7 @@ export const G4AnswerSchema = z.object({
       status: z.enum(["answered", "needs_data"]),
       answer: z.string(),
       /** Names of the tools whose results the answer relies on, e.g. ["getTotals"]. */
-      toolCitations: z.array(z.string()),
+      toolCitations: z.array(z.string()).default([]), // models often omit it on needs_data; the guard demotes an answered entry without citations
       /** What data is missing when status is "needs_data". */
       missing: z.string().optional(),
     }),

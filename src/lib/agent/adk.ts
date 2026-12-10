@@ -15,6 +15,7 @@ Call listMissingData before saying that data is unavailable.
 If the tools cannot answer a question, set status to "needs_data", say what is missing, and do not guess.
 Reply with JSON only, no prose and no code fences, in this shape:
 {"answers":[{"question":string,"status":"answered"|"needs_data","answer":string,"toolCitations":string[],"missing"?:string}]}
+Every answer object has all of "question", "status", "answer" and "toolCitations" (an empty array when no tool was used); "missing" is only for needs_data.
 toolCitations lists the names of the tools an answered question relies on, for example ["getTotals"].`;
 
 function parseModelJson(text: string): unknown {

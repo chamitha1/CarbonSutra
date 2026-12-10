@@ -78,7 +78,16 @@ The sample documents are never committed (`eval/docs/` is git-ignored: PDPA, and
 
 **Results**
 
-_Not yet run: needs the labelled sample set and a Gemini key. Paste the output of `npm run eval` (`eval/results.md`) here._
+Run on 2026-12-10 with `gemini-3.5-flash-lite` over 12 **synthetic** documents: clean rendered bills and receipts (5 electricity, 4 fuel, 3 LPG; English, Sinhala and Tamil), each marked as a sample. They are easier than photographs of real bills, so treat the G1 figure as an upper bound. Full output: [eval/results.md](eval/results.md).
+
+| Feature | Result | Target |
+|---|---|---|
+| G1 field accuracy | 100% (108/108 fields, 12 documents) | per-field report |
+| G2 valid enum rate | 100% (12/12) | 100% |
+| G2 agrees with the labelled factor | 90% (9/10 labelled) | n/a |
+| G4 questions answered, no invented figure | 11 of 15 (4 "needs data"), 0 invented figures, before and after the guard | 10+ and 0 |
+
+Findings from the run: G2 sees only document type, supplier, quantity and unit, so it cannot tell mobile diesel from generator diesel. Those receipts stay with the person to classify. In one G4 run the model omitted `toolCitations` on some "needs data" answers; the schema now defaults it to an empty array instead of failing the whole reply.
 
 ## Responsible AI and privacy
 

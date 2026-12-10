@@ -37,6 +37,17 @@ const MIME: Record<string, string> = {
 };
 const pct = ({ correct, scored }: Tally) => (scored === 0 ? "n/a" : `${((100 * correct) / scored).toFixed(1)}% (${correct}/${scored})`);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Retries transient model errors (503 high demand, 429 rate limit) with a growing pause. */
+async function withRetry<T>(fn: () => Promise<T>, attempts = 4): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i >= attempts || !/\b(503|429|UNAVAILABLE|RESOURCE_EXHAUSTED)\b/.test(String(e))) throw e;
+      await sleep(10_000 * i);
+    }
+  }
+}
 const errMessage = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 200);
 
 async function runG1AndG2(report: string[], stages: Set<string>) {
@@ -48,14 +59,14 @@ async function runG1AndG2(report: string[], stages: Set<string>) {
     if (!mimeType) throw new Error(`Unsupported file type: ${row.file}`);
     try {
       const bytes = new Uint8Array(await readFile(path.join(EVAL_DIR, "docs", row.file)));
-      const { raw } = await callGeminiG1({ bytes, mimeType });
+      const { raw } = await withRetry(() => callGeminiG1({ bytes, mimeType }));
       const accepted = acceptExtraction(raw);
       if (accepted.status === "invalid") {
         runs.push({ file: row.file, result: { kind: "failed", error: `invalid output: ${accepted.error}` } });
         // Nothing to classify: a G1 failure is reported under G1, not counted against G2.
       } else {
         runs.push({ file: row.file, result: { kind: "ok", fields: accepted.fields } });
-        if (stages.has("g2")) g2.push({ file: row.file, raw: await callGeminiG2(accepted.fields).catch(() => null) });
+        if (stages.has("g2")) g2.push({ file: row.file, raw: await withRetry(() => callGeminiG2(accepted.fields)).catch(() => null) });
       }
     } catch (e) {
       runs.push({ file: row.file, result: { kind: "failed", error: errMessage(e) } });
@@ -93,10 +104,8 @@ async function runG4(report: string[]) {
     name: adkRunner.name,
     run: async (q, tools) => (rawReply = await adkRunner.run(q, tools)),
   };
-  const final = await answerQuestionnaire(
-    fixtureReport,
-    questions.map((q, i) => `${i + 1}. ${q}`).join("\n"),
-    capture,
+  const final = await withRetry(() =>
+    answerQuestionnaire(fixtureReport, questions.map((q, i) => `${i + 1}. ${q}`).join("\n"), capture),
   );
   const s = scoreG4(fixtureReport, rawReply, final);
   report.push(
@@ -122,8 +131,16 @@ async function main() {
     `Model: ${process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite"} · run ${new Date().toISOString().slice(0, 10)}`,
     "",
   ];
-  if (stages.has("g1") || stages.has("g2")) await runG1AndG2(report, stages);
-  if (stages.has("g4")) await runG4(report);
+  // A failing stage is recorded in the report instead of discarding the stages that finished.
+  const guarded = async (name: string, run: () => Promise<void>) => {
+    try {
+      await run();
+    } catch (e) {
+      report.push(`## ${name}: did not complete`, "", errMessage(e), "");
+    }
+  };
+  if (stages.has("g1") || stages.has("g2")) await guarded("G1/G2", () => runG1AndG2(report, stages));
+  if (stages.has("g4")) await guarded("G4", () => runG4(report));
   const text = report.join("\n");
   console.log(text);
   await writeFile(path.join(EVAL_DIR, "results.md"), `${text}\n`);
