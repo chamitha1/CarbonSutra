@@ -37,7 +37,7 @@ export async function runAdkAgent(params: {
   const agent = new LlmAgent({
     name: "questionnaire_agent",
     model: new Gemini({
-      model: process.env.GEMINI_MODEL ?? "gemini-3.8-flash",
+      model: process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite",
       apiKey: process.env.GEMINI_API_KEY,
     }),
     instruction: INSTRUCTION,
