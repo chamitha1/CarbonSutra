@@ -11,6 +11,7 @@ import {
   type Activity,
   type DocumentStatus,
   type FactorId,
+  type Period,
   type SourceDocument,
   type Unit,
 } from "@/types/domain";
@@ -210,4 +211,18 @@ export function reviewQueue<D extends Pick<SourceDocument, "id" | "status">>(
   confirmedIds: ReadonlySet<string>,
 ): (D & { status: QueuedStatus })[] {
   return docs.filter((d): d is D & { status: QueuedStatus } => isQueued(d.status) && !confirmedIds.has(d.id));
+}
+
+/**
+ * The warning text when an activity's period start falls outside the company's reporting period,
+ * else null. Mirrors the server's rule (an activity belongs to the period its bill starts in), so a
+ * warned activity is exactly one the ledger and report will hide. Display only: it never blocks.
+ */
+export function outsideReportingPeriodWarning(periodStart: string, reporting: Period | null): string | null {
+  if (!reporting || !IsoDate.safeParse(periodStart).success) return null;
+  if (periodStart >= reporting.start && periodStart <= reporting.end) return null;
+  return (
+    `This date falls outside your active reporting period (${reporting.start} to ${reporting.end}). ` +
+    "It will be saved, but won't appear in your ledger or report until you update your reporting period in Settings."
+  );
 }

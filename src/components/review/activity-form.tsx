@@ -6,10 +6,12 @@ import type { G1FieldName, G2Classification } from "@/types/ai";
 import type { Extraction } from "@/types/api";
 import { FactorIdSchema, UnitSchema, type FactorId, type Site, type Unit } from "@/types/domain";
 import type { Loadable } from "@/components/loadable";
+import { useCompany } from "@/components/company/use-company";
 import { Button } from "@/components/ui/button";
 import {
   FACTOR_UNITS,
   applySuggestion,
+  outsideReportingPeriodWarning,
   toCreateActivityRequest,
   validateReviewForm,
   type ConfirmResult,
@@ -76,6 +78,11 @@ export function ReviewForm({
     setValues((v) => applySuggestion(v, arrived));
   }
   const { confirm, busy } = useConfirmActivity();
+  const company = useCompany();
+  const periodWarning = outsideReportingPeriodWarning(
+    values.periodStart,
+    company.status === "ready" && company.data ? company.data.reportingPeriod : null,
+  );
   const flagged = new Set(values.flagged);
 
   const set = <K extends ReviewFormField>(field: K, value: ReviewFormValues[K]) =>
@@ -221,6 +228,14 @@ export function ReviewForm({
             value={values.periodEnd}
             onChange={(e) => set("periodEnd", e.target.value)}
           />,
+        )}
+        {periodWarning && (
+          <p
+            role="status"
+            className="col-span-full rounded-md border border-amber-500 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-100"
+          >
+            {periodWarning}
+          </p>
         )}
         {field(
           "quantity",
