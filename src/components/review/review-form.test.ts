@@ -5,6 +5,7 @@ import { CreateActivityRequestSchema } from "@/types/api";
 import {
   emptyManualForm,
   formFromExtraction,
+  applySuggestion,
   confirmResult,
   toCreateActivityRequest,
   validateReviewForm,
@@ -189,5 +190,25 @@ describe("confirmResult", () => {
     expect(confirmResult({ activity: { ...activity, factorVersion: undefined } }).kind).toBe("needs-review");
     expect(confirmResult({ error: "boom" }).kind).toBe("needs-review");
     expect(confirmResult(null).kind).toBe("needs-review");
+  });
+});
+
+describe("applySuggestion", () => {
+  const loaded = formFromExtraction(ceb, "site-1", null);
+
+  it("fills the factor and reason when the suggestion arrives after the form is shown", () => {
+    const s = { factorId: "LK_GRID_AVG" as const, reason: "CEB bill" };
+    expect(applySuggestion(loaded, s)).toMatchObject({ factorId: "LK_GRID_AVG", suggestion: s });
+  });
+
+  it("never overwrites a factor the reviewer already picked", () => {
+    const picked = { ...loaded, factorId: "IPCC_DIESEL_STATIONARY" as const, quantity: "99" };
+    const next = applySuggestion(picked, { factorId: "LK_GRID_AVG", reason: "CEB bill" });
+    expect(next).toMatchObject({ factorId: "IPCC_DIESEL_STATIONARY", quantity: "99" });
+    expect(next.suggestion?.reason).toBe("CEB bill");
+  });
+
+  it("records an unclassifiable suggestion without choosing a factor", () => {
+    expect(applySuggestion(loaded, { factorId: "unclassifiable", reason: "Unclear" }).factorId).toBe("");
   });
 });

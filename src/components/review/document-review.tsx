@@ -2,36 +2,58 @@
 
 import type { Site } from "@/types/domain";
 import type { DocumentRow } from "@/components/documents/documents";
-import { emptyManualForm, formFromExtraction } from "./review-form";
 import { ReviewForm } from "./activity-form";
-import { useClassification, useExtraction } from "./use-review";
+import { emptyManualForm, formFromExtraction } from "./review-form";
+import { useClassification, useDocumentFile, useExtraction } from "./use-review";
 
-/**
- * Placeholder until GET /api/documents/[id]/file exists (Person B). The original stays in the
- * private document store; we never link to it directly.
- */
+/** The original bill or receipt, streamed from GET /api/documents/[id]/file to its owner only. */
 export function DocumentPreview({ document }: { document: DocumentRow }) {
+  const file = useDocumentFile(document.id);
+  const isImage = document.mimeType.startsWith("image/");
+
   return (
-    <div className="bg-muted/30 flex min-h-80 flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-6 text-center">
-      <p className="text-sm font-medium break-all">{document.fileName}</p>
-      <p className="text-muted-foreground text-xs">
-        {document.siteName} · {document.mimeType}
+    <div className="flex min-h-80 flex-col overflow-hidden rounded-lg border">
+      <p className="bg-muted/50 truncate border-b px-3 py-2 text-xs" title={document.fileName}>
+        <span className="font-medium">{document.fileName}</span>
+        <span className="text-muted-foreground"> · {document.siteName}</span>
       </p>
-      <p className="text-muted-foreground max-w-64 text-xs">
-        The original will show here once the document viewer is connected.
-      </p>
+      {file.status === "loading" && (
+        <p className="text-muted-foreground m-auto p-6 text-sm">Loading the original…</p>
+      )}
+      {file.status === "error" && (
+        <p role="alert" className="text-destructive m-auto p-6 text-center text-sm">
+          {file.error.message} Check the fields against your paper copy.
+        </p>
+      )}
+      {file.status === "ready" &&
+        (isImage ? (
+          // eslint-disable-next-line @next/next/no-img-element -- blob URL of a private file; next/image cannot load it
+          <img
+            src={file.data}
+            alt={`Original of ${document.fileName}`}
+            className="max-h-[75vh] w-full object-contain"
+          />
+        ) : (
+          <iframe src={file.data} title={`Original of ${document.fileName}`} className="h-[75vh] w-full" />
+        ))}
     </div>
   );
 }
 
-/** One queued document: the original beside its extracted fields, or manual entry if extraction failed. */
-export function DocumentReview({ document, sites }: { document: DocumentRow; sites: Site[] }) {
+type Props = { document: DocumentRow; sites: Site[]; onConfirmed: (documentId: string) => void };
+
+/**
+ * One queued document: the original beside its extracted fields, or manual entry if extraction
+ * produced none. The form shows at once; the factor suggestion fills in when classify answers.
+ */
+export function DocumentReview({ document, sites, onConfirmed }: Props) {
   const extraction = useExtraction(document.id);
   const extractionId = extraction.status === "ready" ? (extraction.data?.id ?? null) : null;
-  const classification = useClassification(extractionId);
+  const suggestion = useClassification(extractionId);
+  const confirmed = () => onConfirmed(document.id);
 
   let body;
-  if (extraction.status === "loading" || classification.status === "loading") {
+  if (extraction.status === "loading") {
     body = <p className="text-muted-foreground text-sm">Loading extraction…</p>;
   } else if (extraction.status === "error") {
     body = (
@@ -47,6 +69,7 @@ export function DocumentReview({ document, sites }: { document: DocumentRow; sit
         sites={sites}
         source={{ sourceDocumentId: document.id, extractionId: null }}
         extraction={null}
+        onConfirmed={confirmed}
         notice={
           <p className="text-sm">
             The AI could not read this document. Enter the activity from the original by hand.
@@ -58,15 +81,12 @@ export function DocumentReview({ document, sites }: { document: DocumentRow; sit
     body = (
       <ReviewForm
         key={`${document.id}-${extraction.data.id}`}
-        initial={formFromExtraction(extraction.data, document.siteId, classification.suggestion)}
+        initial={formFromExtraction(extraction.data, document.siteId, null)}
         sites={sites}
         source={{ sourceDocumentId: document.id, extractionId: extraction.data.id }}
         extraction={extraction.data}
-        notice={
-          classification.status === "failed" && (
-            <p className="text-sm">No factor suggestion is available. Choose the factor yourself.</p>
-          )
-        }
+        suggestion={suggestion}
+        onConfirmed={confirmed}
       />
     );
   }

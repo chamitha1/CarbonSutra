@@ -22,7 +22,7 @@ export type ReviewFormValues = {
   flagged: G1FieldName[];
 };
 
-const str = (v: string | number | null) => (v === null ? "" : String(v));
+const toInputText = (v: string | number | null) => (v === null ? "" : String(v));
 
 export function formFromExtraction(
   extraction: Extraction,
@@ -37,11 +37,11 @@ export function formFromExtraction(
   return {
     siteId,
     factorId: suggestion && suggestion.factorId !== "unclassifiable" ? suggestion.factorId : "",
-    periodStart: str(f.periodStart.value),
-    periodEnd: str(f.periodEnd.value),
-    quantity: str(f.quantity.value),
+    periodStart: toInputText(f.periodStart.value),
+    periodEnd: toInputText(f.periodEnd.value),
+    quantity: toInputText(f.quantity.value),
     unit: f.unit.value ?? "",
-    amountLkr: str(f.amountLkr.value),
+    amountLkr: toInputText(f.amountLkr.value),
     suggestion,
     entryMethod: "ai",
     flagged: [...flagged],
@@ -102,9 +102,10 @@ export function validateReviewForm(v: ReviewFormValues): ReviewFormErrors {
   if (v.factorId && v.unit && !FACTOR_UNITS[v.factorId].includes(v.unit)) {
     errors.unit = `This factor takes ${FACTOR_UNITS[v.factorId].join(" or ")}.`;
   }
-  if (!errors.quantity && !isNonNegativeNumber(v.quantity)) errors.quantity = "Enter a number of 0 or more.";
+  if (!errors.quantity && !isNonNegativeNumber(v.quantity))
+    errors.quantity = "Enter a number of 0 or more, digits only (for example 1250 or 0.5).";
   if (v.amountLkr.trim() && !isNonNegativeNumber(v.amountLkr))
-    errors.amountLkr = "Enter an amount in LKR, digits only.";
+    errors.amountLkr = "Enter an amount in LKR, digits only (for example 68750).";
   return errors;
 }
 
@@ -124,7 +125,6 @@ export function toCreateActivityRequest(v: ReviewFormValues, source: ReviewSourc
   const errors = validateReviewForm(v);
   if (Object.keys(errors).length > 0)
     throw new Error(`Review form is not valid: ${Object.keys(errors).join(", ")}`);
-  const keptSuggestion = v.suggestion !== null && v.suggestion.factorId === v.factorId;
   return CreateActivityRequestSchema.parse({
     siteId: v.siteId,
     sourceDocumentId: source?.sourceDocumentId ?? null,
@@ -135,7 +135,7 @@ export function toCreateActivityRequest(v: ReviewFormValues, source: ReviewSourc
     quantity: Number(v.quantity),
     unit: v.unit,
     amountLkr: v.amountLkr.trim() ? Number(v.amountLkr) : null,
-    classificationReason: keptSuggestion ? v.suggestion!.reason : null,
+    classificationReason: keptReason(v),
     entryMethod: v.entryMethod,
   });
 }
@@ -155,4 +155,17 @@ export function confirmResult(response: unknown): ConfirmResult {
     };
   }
   return { kind: "confirmed", activity: parsed.data.activity, tCO2e: parsed.data.activity.tCO2e };
+}
+
+/** The AI reason travels with the activity only when the reviewer kept the suggested factor. */
+const keptReason = (v: ReviewFormValues): string | null =>
+  v.suggestion && v.suggestion.factorId === v.factorId ? v.suggestion.reason : null;
+
+/**
+ * A factor suggestion that arrives after the form is shown. Records it, and fills the factor
+ * only if the reviewer has not picked one, so their edits are never overwritten.
+ */
+export function applySuggestion(v: ReviewFormValues, suggestion: G2Classification): ReviewFormValues {
+  const factorId = !v.factorId && suggestion.factorId !== "unclassifiable" ? suggestion.factorId : v.factorId;
+  return { ...v, suggestion, factorId };
 }

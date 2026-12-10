@@ -2,12 +2,14 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { cn } from "cn";
-import type { G1FieldName } from "@/types/ai";
+import type { G1FieldName, G2Classification } from "@/types/ai";
 import type { Extraction } from "@/types/api";
 import { FactorIdSchema, UnitSchema, type FactorId, type Site, type Unit } from "@/types/domain";
+import type { Loadable } from "@/components/loadable";
 import { Button } from "@/components/ui/button";
 import {
   FACTOR_UNITS,
+  applySuggestion,
   toCreateActivityRequest,
   validateReviewForm,
   type ConfirmResult,
@@ -46,13 +48,33 @@ type Props = {
   extraction: Extraction | null;
   /** Shown above the form, e.g. why the AI suggestion is missing. */
   notice?: ReactNode;
+  /** The classify route's suggestion; it may arrive after the form is shown. */
+  suggestion?: Loadable<G2Classification | null>;
+  /** Called once the engine has saved the activity. */
+  onConfirmed?: () => void;
 };
 
 /** Check, correct and confirm one activity. Shared by AI review and manual entry. */
-export function ReviewForm({ initial, sites, source, extraction, notice }: Props) {
+export function ReviewForm({
+  initial,
+  sites,
+  source,
+  extraction,
+  notice,
+  suggestion: incoming,
+  onConfirmed,
+}: Props) {
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<ReviewFormErrors>({});
   const [result, setResult] = useState<ConfirmResult | null>(null);
+
+  // Apply a late suggestion once, during render (no effect), without overwriting the reviewer's edits.
+  const arrived = incoming?.status === "ready" ? incoming.data : null;
+  const [applied, setApplied] = useState<G2Classification | null>(initial.suggestion);
+  if (arrived && arrived !== applied) {
+    setApplied(arrived);
+    setValues((v) => applySuggestion(v, arrived));
+  }
   const { confirm, busy } = useConfirmActivity();
   const flagged = new Set(values.flagged);
 
@@ -64,7 +86,9 @@ export function ReviewForm({ initial, sites, source, extraction, notice }: Props
     const problems = validateReviewForm(values);
     setErrors(problems);
     if (Object.keys(problems).length > 0) return;
-    setResult(await confirm(toCreateActivityRequest(values, source)));
+    const r = await confirm(toCreateActivityRequest(values, source));
+    setResult(r);
+    if (r.kind === "confirmed") onConfirmed?.();
   }
 
   if (result?.kind === "confirmed") return <ConfirmedPanel result={result} />;
@@ -98,6 +122,12 @@ export function ReviewForm({ initial, sites, source, extraction, notice }: Props
   return (
     <form onSubmit={handleSubmit} noValidate className="bg-card flex flex-col gap-4 rounded-lg border p-4">
       {notice}
+      {incoming?.status === "loading" && (
+        <p className="text-muted-foreground text-sm">Getting a factor suggestion…</p>
+      )}
+      {incoming?.status === "ready" && incoming.data === null && (
+        <p className="text-sm">No factor suggestion is available. Choose the factor yourself.</p>
+      )}
 
       {extraction && (
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">

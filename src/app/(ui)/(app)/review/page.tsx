@@ -1,28 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { cn } from "cn";
 import { useSites } from "@/components/company/use-company";
 import { StatusBadge } from "@/components/documents/document-table";
-import { formatUploadTime } from "@/components/documents/documents";
+import { formatUploadTime, type DocumentRow } from "@/components/documents/documents";
 import { Button } from "@/components/ui/button";
+import { ReviewForm } from "@/components/review/activity-form";
 import { DocumentReview } from "@/components/review/document-review";
 import { emptyManualForm } from "@/components/review/review-form";
-import { ReviewForm } from "@/components/review/activity-form";
 import { useReviewQueue } from "@/components/review/use-review";
 
-type Selection = { kind: "document"; id: string } | { kind: "manual"; n: number } | null;
+/**
+ * What is open below the queue. The document is kept as a snapshot so its confirmed result stays
+ * on screen after it leaves the queue. `attempt` remounts a fresh manual form on each click.
+ */
+type Selection = { kind: "document"; document: DocumentRow } | { kind: "manual"; attempt: number } | null;
 
 /** Check uncertain extractions against the original and confirm them, or enter an activity by hand. */
 export default function ReviewPage() {
   const sites = useSites();
-  const queue = useReviewQueue();
+  const [confirmedIds, setConfirmedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const queue = useReviewQueue(confirmedIds);
   const [selected, setSelected] = useState<Selection>(null);
 
-  const selectedDoc =
-    selected?.kind === "document" && queue.status === "ready"
-      ? queue.data.find((d) => d.id === selected.id)
-      : undefined;
+  const markConfirmed = useCallback(
+    (documentId: string) => setConfirmedIds((ids) => new Set(ids).add(documentId)),
+    [],
+  );
+  const openManualEntry = () =>
+    setSelected((s) => ({ kind: "manual", attempt: (s?.kind === "manual" ? s.attempt : 0) + 1 }));
+  const selectedId = selected?.kind === "document" ? selected.document.id : null;
 
   return (
     <section className="flex flex-col gap-6">
@@ -34,10 +42,7 @@ export default function ReviewPage() {
             the emissions.
           </p>
         </div>
-        <Button
-          variant="outline"
-          onClick={() => setSelected((s) => ({ kind: "manual", n: (s?.kind === "manual" ? s.n : 0) + 1 }))}
-        >
+        <Button variant="outline" onClick={openManualEntry}>
           Enter an activity manually
         </Button>
       </div>
@@ -63,11 +68,11 @@ export default function ReviewPage() {
                 <li key={d.id}>
                   <button
                     type="button"
-                    onClick={() => setSelected({ kind: "document", id: d.id })}
-                    aria-current={selectedDoc?.id === d.id ? "true" : undefined}
+                    onClick={() => setSelected({ kind: "document", document: d })}
+                    aria-current={selectedId === d.id ? "true" : undefined}
                     className={cn(
                       "hover:bg-muted/50 flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-left text-sm",
-                      selectedDoc?.id === d.id && "bg-muted",
+                      selectedId === d.id && "bg-muted",
                     )}
                   >
                     <span className="min-w-0 flex-1 truncate font-medium">{d.fileName}</span>
@@ -82,13 +87,20 @@ export default function ReviewPage() {
             </ul>
           )}
 
-          {selectedDoc && <DocumentReview key={selectedDoc.id} document={selectedDoc} sites={sites.data} />}
+          {selected?.kind === "document" && (
+            <DocumentReview
+              key={selected.document.id}
+              document={selected.document}
+              sites={sites.data}
+              onConfirmed={markConfirmed}
+            />
+          )}
 
           {selected?.kind === "manual" && (
             <div className="flex flex-col gap-2">
               <h2 className="text-lg font-semibold">Manual entry</h2>
               <ReviewForm
-                key={`manual-${selected.n}`}
+                key={`manual-${selected.attempt}`}
                 initial={emptyManualForm(sites.data.length === 1 ? sites.data[0].id : "")}
                 sites={sites.data}
                 source={null}
