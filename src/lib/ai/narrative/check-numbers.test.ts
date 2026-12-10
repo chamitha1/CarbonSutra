@@ -69,6 +69,23 @@ describe("checkNumbers", () => {
     expect(checkNumbers("Total 0.3 tCO2e.", [0.1 + 0.2])).toEqual({ ok: true });
   });
 
+  it("flags figures with grouping the check cannot read, instead of reading only their first digit", () => {
+    expect(checkNumbers("Emissions of 1,25,000 tCO2e.", [1])).toEqual({ ok: false, violations: ["1,25,000"] });
+    expect(checkNumbers("About 1,99 tCO2e.", [1])).toEqual({ ok: false, violations: ["1,99"] });
+    expect(checkNumbers("Sites 3,4,5.", [3])).toEqual({ ok: false, violations: ["3,4,5"] });
+  });
+
+  it("flags quantity words that imply arithmetic: half, quarter, double, twice, dozen", () => {
+    expect(checkNumbers("Scope 1 is roughly half of the total.", [1, 1.18275])).toEqual({
+      ok: false,
+      violations: ["half"],
+    });
+    expect(checkNumbers("A dozen sites, twice the load, a quarter saved.", [])).toEqual({
+      ok: false,
+      violations: ["dozen", "twice", "quarter"],
+    });
+  });
+
   it("allows a number word whose value is an allowed number", () => {
     expect(checkNumbers("Across two sites.", [2])).toEqual({ ok: true });
   });

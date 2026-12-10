@@ -1,7 +1,11 @@
 import "server-only";
 import { GoogleGenAI } from "@google/genai";
+import { GeminiConfigError } from "./errors";
 import { G3NarrativeSchema } from "@/types/ai";
 import type { ReportData } from "@/types/api";
+
+// Two attempts must fit inside the route's maxDuration (60s), so a stalled call still reaches the fallback.
+const REQUEST_TIMEOUT_MS = 25_000;
 
 const SYSTEM = `You draft one short paragraph (3 to 5 sentences) for a company's greenhouse gas report.
 Use only the figures in the JSON the user sends. Copy each figure exactly as written, with every digit.
@@ -22,14 +26,20 @@ function promptFacts(report: ReportData) {
   };
 }
 
+/** On the retry, name the figures that were rejected so the model does not repeat them. */
+const retryNote = (rejected?: string[]) =>
+  rejected?.length
+    ? `\n\nYour previous draft was rejected because it used figures that are not in the data: ${rejected.join(", ")}. Use only figures copied exactly from the data.`
+    : "";
+
 /** One Gemini call. Throws on transport errors; returns null when the reply fails its schema. */
-export async function draftNarrative(report: ReportData): Promise<string | null> {
+export async function draftNarrative(report: ReportData, rejected?: string[]): Promise<string | null> {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) throw new Error("GEMINI_API_KEY is not set");
-  const ai = new GoogleGenAI({ apiKey });
+  if (!apiKey) throw new GeminiConfigError("GEMINI_API_KEY is not set");
+  const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: REQUEST_TIMEOUT_MS } });
   const response = await ai.models.generateContent({
     model: process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite",
-    contents: JSON.stringify(promptFacts(report)),
+    contents: JSON.stringify(promptFacts(report)) + retryNote(rejected),
     config: {
       systemInstruction: SYSTEM,
       responseMimeType: "application/json",
