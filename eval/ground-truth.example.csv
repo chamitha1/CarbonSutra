@@ -1,0 +1,3 @@
+file,docType,supplier,accountNumber,periodStart,periodEnd,quantity,unit,amountLkr,language,factorId
+example-ceb-01.jpg,electricity_bill,CEB,4821,2026-01-01,2026-01-31,1200,kWh,54000,en,LK_GRID_AVG
+example-diesel-01.jpg,fuel_receipt,Ceypetco,null,2026-02-10,2026-02-10,40,L,14000,si,IPCC_DIESEL_MOBILE

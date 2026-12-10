@@ -21,7 +21,7 @@ export type AgentRunner = {
 export class AgentOutputError extends Error {}
 
 /** Figures a tool result may legitimately put in an answer, beyond the report's totals. */
-function allowedNumbers(report: ReportData): number[] {
+export function allowedNumbers(report: ReportData): number[] {
   const text = [
     report.methodology,
     ...report.factorsUsed.flatMap((f) => [f.version, f.gwpSet, f.sourceTitle, f.sourceLocator, f.unit]),

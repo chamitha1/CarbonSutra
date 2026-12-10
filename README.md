@@ -27,7 +27,29 @@ The AI never calculates emissions: see [ADR 0001](docs/adr/0001-ai-never-calcula
 
 ## Architecture
 
-_TODO diagram._ Next.js 16 (App Router, TypeScript) on Vercel Hobby; Firebase Auth (Google) and Cloud Firestore on the Spark plan; private Vercel Blob for source documents; Google Gen AI SDK (`@google/genai`) and Agent Development Kit for TypeScript (`@google/adk`), server-side only.
+```mermaid
+flowchart LR
+  U[Browser: Next.js UI] -->|Firebase ID token| API[API routes on Vercel]
+  API -->|bytes| BLOB[(Private Vercel Blob: source files)]
+  API -->|G1 read, G2 suggest, G3 draft| GEM[Gemini API]
+  API -->|G4 agent with 5 read-only tools| ADK[ADK LlmAgent] --> GEM
+  API --> ENG[Engine: the only code that computes tCO2e]
+  ENG --> FS[(Firestore: activities, factors with versions, audit events)]
+  API --> FS
+  FS --> REP[Report builder] --> U
+  REP --> SHARE[Read-only share link]
+```
+
+Next.js 16 (App Router, TypeScript) on Vercel Hobby; Firebase Auth (Google) and Cloud Firestore on the Spark plan; private Vercel Blob for source documents; Google Gen AI SDK (`@google/genai`) and Agent Development Kit for TypeScript (`@google/adk`), server-side only.
+
+Each route is a thin wrapper over a function in `src/lib/<area>/` whose I/O is injected, so the pipelines (extract, classify, narrative, questionnaire) are unit-tested without Firestore or Gemini. Every Gemini reply is parsed with a Zod schema (`src/types/ai.ts`) before it is stored or shown; a parse failure means "needs review".
+
+### Where the AI stops and the code starts
+
+1. **G1 reads, code decides.** Gemini returns fields with a confidence each. `acceptExtraction` masks the account number and sends anything below 0.8 confidence, or missing a required field, to the review queue.
+2. **G2 suggests, a person confirms.** The model may only answer with a factor id from a fixed enum or `unclassifiable`. The suggestion is stored as a suggestion.
+3. **The engine calculates.** On confirmation, `src/lib/engine` multiplies the confirmed quantity by a cited, versioned factor. Each Activity stores `factorId` and `factorVersion`, so a number can be traced to its document and its source.
+4. **G3 and G4 only repeat computed numbers.** The paragraph and the questionnaire answers are checked: any figure that is not in the report totals, factor sources or methodology is rejected (G3 falls back to a template, G4 turns the answer into "needs data"). A G4 answer must also cite a tool the agent really called.
 
 ## Emission factors
 
@@ -44,7 +66,19 @@ Research notes with every citation: [docs/research/factors.md](docs/research/fac
 
 ## Evaluation
 
-_TODO (ticket B9): G1 field accuracy on N sample documents; G2 valid-enum rate; G4 questions answered / invented figures._
+Measured with `npm run eval` (`scripts/evaluate.ts`, scoring in `src/lib/eval/score.ts`, unit-tested). It calls the same model functions the app uses, so the numbers describe the shipped prompts.
+
+**Method**
+
+- **G1**: every file in `eval/docs/` is read by Gemini and compared field by field with a hand-labelled `eval/ground-truth.csv` (format: `eval/ground-truth.example.csv`). Strings match case-insensitively, numbers within 0.005, and the account number on its last four characters (the app masks the rest). A blank label is not scored; `null` means the field must be absent. A file that fails to extract scores every labelled field as wrong. The set includes English, Sinhala and Tamil documents.
+- **G2**: the G1 output for each file is classified. "Valid" means the raw reply parses as a factor id from the enum or `unclassifiable` (target 100%). It is also compared with the labelled `factorId`.
+- **G4**: the 15 questions in `eval/g4-questions.txt` (some deliberately unanswerable, such as Scope 3 and reduction targets) are run through the ADK agent against the demo report. We count answered questions and invented figures twice: in the model's raw reply, and after the guard in `answerQuestionnaire`. Target: 10 or more answered and zero invented figures shown.
+
+The sample documents are never committed (`eval/docs/` is git-ignored: PDPA, and the Gemini free tier may train on submitted content). Only `eval/results.md`, which holds counts and percentages, is committed.
+
+**Results**
+
+_Not yet run: needs the labelled sample set and a Gemini key. Paste the output of `npm run eval` (`eval/results.md`) here._
 
 ## Responsible AI and privacy
 
