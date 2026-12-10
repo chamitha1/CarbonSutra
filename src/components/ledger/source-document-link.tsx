@@ -36,12 +36,12 @@ export function SourceDocumentLink({ documentId, label }: { documentId: string; 
         type="button"
         onClick={open}
         title={label}
-        className="text-primary max-w-48 truncate text-left underline-offset-4 hover:underline"
+        className="text-primary max-w-32 truncate text-left underline-offset-4 hover:underline"
       >
         {label}
       </button>
       {problem && (
-        <span role="alert" className="text-destructive max-w-48 text-xs">
+        <span role="alert" className="text-destructive max-w-32 text-xs">
           {problem}
         </span>
       )}
