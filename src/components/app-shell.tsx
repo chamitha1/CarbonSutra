@@ -2,7 +2,7 @@
 /**
  * Protected app shell: sends signed-out users to /sign-in, and gives signed-in users the
  * header (brand, email, sign-out) and navigation. A UI guard only; the API routes verify
- * the bearer token themselves.
+ * the bearer token themselves. Signed-in users without a company are sent to /setup first.
  */
 import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
@@ -21,6 +21,8 @@ import {
 import { cn } from "cn";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
+import { useCompany } from "@/components/company/use-company";
+import { SETUP_PATH, setupRedirect } from "@/components/company/setup-gate";
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -41,14 +43,64 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (status === "signed-out") router.replace("/sign-in");
   }, [status, router]);
 
-  if (status !== "signed-in") {
+  if (status !== "signed-in") return <FullScreenMessage busy>Loading…</FullScreenMessage>;
+  return (
+    <SetupGate pathname={pathname}>
+      <ShellChrome
+        email={user.email}
+        pathname={pathname}
+        onSignOut={() => void signOut()}
+        hideNav={pathname === SETUP_PATH}
+      >
+        {children}
+      </ShellChrome>
+    </SetupGate>
+  );
+}
+
+function FullScreenMessage({ busy, children }: { busy?: boolean; children: ReactNode }) {
+  return (
+    <div
+      className="text-muted-foreground flex min-h-screen items-center justify-center px-6 text-center text-sm"
+      aria-busy={busy}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Sends users without a company to /setup, and returning users away from it. */
+function SetupGate({ pathname, children }: { pathname: string; children: ReactNode }) {
+  const company = useCompany();
+  const router = useRouter();
+  const target = company.status === "ready" ? setupRedirect(pathname, company.data !== null) : null;
+
+  useEffect(() => {
+    if (target) router.replace(target);
+  }, [target, router]);
+
+  if (company.status === "error") {
     return (
-      <div className="text-muted-foreground flex min-h-screen items-center justify-center text-sm" aria-busy>
-        Loading…
-      </div>
+      <FullScreenMessage>Could not load your company. Check your connection and refresh.</FullScreenMessage>
     );
   }
+  if (company.status === "loading" || target) return <FullScreenMessage busy>Loading…</FullScreenMessage>;
+  return children;
+}
 
+function ShellChrome({
+  email,
+  pathname,
+  onSignOut,
+  hideNav,
+  children,
+}: {
+  email: string | null;
+  pathname: string;
+  onSignOut: () => void;
+  hideNav: boolean;
+  children: ReactNode;
+}) {
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   return (
@@ -60,34 +112,36 @@ export function AppShell({ children }: { children: ReactNode }) {
             CarbonSutra
           </Link>
           <div className="flex min-w-0 items-center gap-3">
-            <span className="text-muted-foreground hidden truncate text-sm sm:inline">{user.email}</span>
-            <Button variant="outline" size="sm" onClick={() => void signOut()}>
+            <span className="text-muted-foreground hidden truncate text-sm sm:inline">{email}</span>
+            <Button variant="outline" size="sm" onClick={onSignOut}>
               <LogOut aria-hidden />
               Sign out
             </Button>
           </div>
         </div>
-        <nav aria-label="Main" className="mx-auto max-w-6xl overflow-x-auto px-4">
-          <ul className="flex gap-1 pb-2">
-            {NAV.map(({ href, label, icon: Icon }) => (
-              <li key={href}>
-                <Link
-                  href={href}
-                  aria-current={isActive(href) ? "page" : undefined}
-                  className={cn(
-                    "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm whitespace-nowrap transition-colors",
-                    isActive(href)
-                      ? "bg-muted text-foreground font-medium"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                  )}
-                >
-                  <Icon className="size-4" aria-hidden />
-                  {label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        {!hideNav && (
+          <nav aria-label="Main" className="mx-auto max-w-6xl overflow-x-auto px-4">
+            <ul className="flex gap-1 pb-2">
+              {NAV.map(({ href, label, icon: Icon }) => (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    aria-current={isActive(href) ? "page" : undefined}
+                    className={cn(
+                      "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm whitespace-nowrap transition-colors",
+                      isActive(href)
+                        ? "bg-muted text-foreground font-medium"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    )}
+                  >
+                    <Icon className="size-4" aria-hidden />
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
     </div>
