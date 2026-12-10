@@ -3,12 +3,12 @@ import { extractFigures } from "./check-numbers";
 
 /**
  * Every figure a narrative may legitimately contain: the computed totals and breakdowns,
- * the period's date parts, the scope numbers 1 and 2, and any digits in company/site names.
+ * the period's date parts, the scope numbers 1 and 2, and any digits in company/site names and the data-gap notes.
  */
 export function allowedNumbersFor(report: ReportData): number[] {
-  const { totals, bySite, byCategory, period, company } = report;
+  const { totals, bySite, byCategory, period, company, missingData } = report;
   const dateParts = [period.start, period.end].flatMap((d) => d.split("-").map(Number));
-  const nameFigures = [company.name, ...bySite.map((s) => s.siteName)].flatMap((n) =>
+  const nameFigures = [company.name, ...bySite.map((s) => s.siteName), ...missingData].flatMap((n) =>
     extractFigures(n).map((f) => f.value),
   );
   return [

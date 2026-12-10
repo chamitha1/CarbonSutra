@@ -1,7 +1,9 @@
+const EPSILON = 1e-9; // absorbs float noise in stored totals, far below any rounding a reader would notice
+
 export type NumberCheck = { ok: true } | { ok: false; violations: string[] };
 
 // Digits glued to a letter (the 2 in "tCO2e") are part of a word, not a figure.
-const DIGIT_FIGURE = /(?<![\p{L}\d.,])(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?/gu;
+const DIGIT_FIGURE = /(?<![\p{L}\d])(?<!\d[.,])(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)/gu;
 
 const NUMBER_WORDS: Record<string, number> = {
   zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
@@ -32,7 +34,7 @@ export function extractFigures(text: string): Figure[] {
  */
 export function checkNumbers(text: string, allowedNumbers: readonly number[]): NumberCheck {
   const violations = extractFigures(text)
-    .filter((f) => !allowedNumbers.includes(f.value))
+    .filter((f) => !allowedNumbers.some((a) => Math.abs(a - f.value) < EPSILON))
     .map((f) => f.raw);
   return violations.length === 0 ? { ok: true } : { ok: false, violations };
 }

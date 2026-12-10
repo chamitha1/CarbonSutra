@@ -52,6 +52,23 @@ describe("checkNumbers", () => {
     });
   });
 
+  it("flags an invented figure written directly against its unit", () => {
+    expect(checkNumbers("Diesel use was 25kg and 5t overall.", [1.18275])).toEqual({
+      ok: false,
+      violations: ["25", "5"],
+    });
+    expect(checkNumbers("Diesel use was 25kg.", [25])).toEqual({ ok: true });
+  });
+
+  it("reads a leading-decimal figure as its value: .5 is 0.5, not 5", () => {
+    expect(checkNumbers("About .5 tCO2e.", [5])).toEqual({ ok: false, violations: [".5"] });
+    expect(checkNumbers("About .5 tCO2e.", [0.5])).toEqual({ ok: true });
+  });
+
+  it("ignores floating-point noise in the allowed totals", () => {
+    expect(checkNumbers("Total 0.3 tCO2e.", [0.1 + 0.2])).toEqual({ ok: true });
+  });
+
   it("allows a number word whose value is an allowed number", () => {
     expect(checkNumbers("Across two sites.", [2])).toEqual({ ok: true });
   });

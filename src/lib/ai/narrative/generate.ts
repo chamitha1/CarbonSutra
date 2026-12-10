@@ -21,8 +21,8 @@ export async function generateNarrative(
       if (paragraph && checkNumbers(paragraph, allowed).ok) {
         return { paragraph, source: "gemini", totals: report.totals };
       }
-    } catch {
-      // treated as a failed attempt
+    } catch (error) {
+      console.error("G3 narrative draft failed", error); // treated as a failed attempt
     }
   }
   return { paragraph: fallbackNarrative(report), source: "fallback", totals: report.totals };
