@@ -5,11 +5,14 @@ import { Button } from "@/components/ui/button";
 import { toReportView } from "@/components/report/report";
 import { ReportDocument } from "@/components/report/report-document";
 import { useReport } from "@/components/report/use-report";
+import { SharePanel } from "@/components/share/share-panel";
+import { periodId } from "@/types/domain";
 
 /** Disclosure-ready Scope 1 and 2 report. Everything outside the article is hidden when printing. */
 export default function ReportPage() {
   const { report, narrative, retryNarrative } = useReport();
   const narrativeData = narrative.status === "ready" ? narrative.data : null;
+  const period = report.status === "ready" ? periodId(report.data.period) : null;
 
   return (
     <section className="flex flex-col gap-6">
@@ -29,6 +32,8 @@ export default function ReportPage() {
           Print / Save as PDF
         </Button>
       </div>
+
+      <SharePanel period={period} />
 
       {report.status === "loading" && <p className="text-muted-foreground text-sm">Loading the report…</p>}
       {report.status === "error" && (
