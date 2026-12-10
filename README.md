@@ -4,11 +4,15 @@ Document-first Scope 1 & 2 carbon accounting for Sri Lankan companies. Upload ph
 
 Built for AI Kasthiram (DevFest Sri Lanka 2026), Sustainability track.
 
-> **Live demo:** _TODO deployed URL_ · **Video:** _TODO_
+> **Live demo:** https://carbon-sutra.vercel.app/ · **Video:** [Google Drive](https://drive.google.com/drive/folders/16jYqrpnNvBUBZYxoN4nb64slXmTOZsLR?usp=sharing)
 
 ## Why
 
-_TODO (impact): SLFRS S1/S2 phase-in for CSE-listed companies, SLSSA 5000 assurance, supplier questionnaires from export buyers._
+Sri Lankan companies are increasingly asked for their carbon footprint. Export buyers send supplier sustainability questionnaires, and CSE-listed companies face phased SLFRS S1/S2 climate disclosure.
+
+The raw data usually exists already, as paper and PDF CEB/LECO electricity bills, fuel station receipts and LPG invoices, often in Sinhala or Tamil. Turning them into Scope 1 and 2 figures today means hiring a consultant or typing numbers into a spreadsheet, picking emission factors nobody can cite, and ending up with totals an auditor or buyer cannot trace back to a source document.
+
+This hits smaller companies and exporters hardest. They have no sustainability staff, cannot afford consultants or global carbon platforms, and those platforms are not built around Sri Lankan bills or the Sri Lankan grid emission factor. A company that cannot answer a buyer's questionnaire risks losing that buyer.
 
 ## What the AI does vs. what normal code does
 
