@@ -4,11 +4,14 @@
  * Status: extracting → extracted | needs_review | failed. A cached result skips the model.
  */
 import type { Extraction } from "@/types/api";
-import type { G1FieldName } from "@/types/ai";
-import type { G1Extraction } from "@/types/ai";
+import type { G1Extraction, G1FieldName } from "@/types/ai";
 import type { DocumentStatus, SourceDocument } from "@/types/domain";
 import { acceptExtraction } from "./accept";
 
+/**
+ * Cache is global, keyed by file hash only (demo: repeated uploads skip the model). It holds
+ * masked fields only, so a hit for another tenant's identical file exposes nothing new.
+ */
 export type CachedExtraction = {
   model: string;
   fields: G1Extraction; // already masked
@@ -32,7 +35,7 @@ export type ExtractOutcome =
   | { kind: "extraction"; extraction: Extraction }
   | { kind: "invalid"; error: string };
 
-export async function sha256Hex(bytes: Uint8Array): Promise<string> {
+async function sha256Hex(bytes: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", bytes as Uint8Array<ArrayBuffer>);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -54,10 +57,12 @@ export async function extractDocument(
     let result: CachedExtraction;
     let model: string;
     let cached = false;
-    const hit = await deps.getCached(hash);
-    if (hit) {
-      result = hit;
-      model = hit.model;
+    // A cache hit is re-run through acceptance (Zod + current threshold), never trusted as-is.
+    const stored = await deps.getCached(hash);
+    const hit = stored ? acceptExtraction(stored.fields) : null;
+    if (stored && hit && hit.status !== "invalid") {
+      result = { model: stored.model, fields: hit.fields, lowConfidenceFields: hit.lowConfidenceFields };
+      model = stored.model;
       cached = true;
     } else {
       const out = await deps.callModel(file);
@@ -87,7 +92,8 @@ export async function extractDocument(
     await deps.setStatus(companyId, documentId, needsReview ? "needs_review" : "extracted");
     return { kind: "extraction", extraction };
   } catch (err) {
-    await deps.setStatus(companyId, documentId, "failed");
+    // Best effort: a failing status write must not hide the original error.
+    await deps.setStatus(companyId, documentId, "failed").catch(() => undefined);
     throw err;
   }
 }

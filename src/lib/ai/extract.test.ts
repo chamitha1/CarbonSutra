@@ -85,12 +85,22 @@ describe("extractDocument", () => {
     expect(second.extraction.cached).toBe(true);
   });
 
-  it("does not cache needs-review results from a different file", async () => {
+  it("a different file misses the cache", async () => {
     const { deps } = setup();
     await extractDocument(deps, "c1", "d1");
     const other = setup({ read: async () => ({ bytes: new Uint8Array([9]), mimeType: "image/jpeg" }) });
     await extractDocument(other.deps, "c1", "d1");
     expect(other.deps.callModel).toHaveBeenCalledTimes(1);
+  });
+
+  it("re-validates cached fields and falls back to the model when they are corrupt", async () => {
+    const { deps, cache } = setup();
+    await extractDocument(deps, "c1", "d1");
+    for (const k of cache.keys()) cache.set(k, { model: "m", fields: { junk: 1 } as never, lowConfidenceFields: [] });
+    const r = await extractDocument(deps, "c1", "d1");
+    expect(deps.callModel).toHaveBeenCalledTimes(2);
+    if (r.kind !== "extraction") throw new Error("unexpected");
+    expect(r.extraction.cached).toBe(false);
   });
 
   it("unknown document → throws without touching status", async () => {

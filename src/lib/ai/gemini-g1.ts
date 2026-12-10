@@ -10,7 +10,7 @@ Use null as the value (with low confidence) when a field is not visible. Never g
 Dates are ISO YYYY-MM-DD. quantity is the consumed amount in the stated unit.
 Do not compute emissions or convert units.`;
 
-export const g1Model = () => process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite";
+const g1Model = () => process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite";
 
 export async function callGeminiG1(input: {
   bytes: Uint8Array;
