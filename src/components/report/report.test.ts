@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fixtureFactors, fixtureReport } from "@/lib/fixtures";
-import type { ReportData } from "@/types/api";
+import type { NarrativeResponse, ReportData } from "@/types/api";
 import { toReportView } from "./report";
 
 const report = (overrides: Partial<ReportData> = {}): ReportData => ({ ...fixtureReport, ...overrides });
@@ -97,5 +97,32 @@ describe("toReportView: factor sources", () => {
     expect(() => toReportView(report({ factorsUsed: [{ ...grid, sourceLocator: "  " }] }), null)).toThrow(
       /LK_GRID_AVG.*sourceLocator/,
     );
+  });
+});
+
+describe("toReportView: narrative", () => {
+  const totals = { scope1: 3.2, scope2: 0.5, total: 3.7 };
+  const narrative = (source: NarrativeResponse["source"]): NarrativeResponse => ({
+    paragraph: "Drafted paragraph.",
+    source,
+    totals,
+  });
+
+  it("shows the Gemini paragraph as the full narrative", () => {
+    const view = toReportView(report({ totals }), narrative("gemini"));
+    expect(view.narrative).toEqual({ text: "Drafted paragraph.", isTotalsOnly: false });
+  });
+
+  it("marks a fallback paragraph as the totals-only version", () => {
+    const view = toReportView(report({ totals }), narrative("fallback"));
+    expect(view.narrative).toEqual({ text: "Drafted paragraph.", isTotalsOnly: true });
+  });
+
+  it("builds a totals-only paragraph from the report when there is no narrative", () => {
+    const view = toReportView(report({ totals }), null);
+    expect(view.narrative.isTotalsOnly).toBe(true);
+    expect(view.narrative.text).toContain("3.7 tCO2e");
+    expect(view.narrative.text).toContain("3.2 tCO2e");
+    expect(view.narrative.text).toContain("0.5 tCO2e");
   });
 });

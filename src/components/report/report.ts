@@ -2,6 +2,7 @@
  * Pure display model for the report page (no React, no fetching), so it can be unit-tested.
  * Every number comes from the API untouched; this only formats it (the AI never calculates).
  */
+import { fallbackNarrative } from "@/lib/ai/narrative/fallback";
 import { CATEGORY_LABEL, formatPeriod } from "@/components/ledger/ledger";
 import type { NarrativeResponse, ReportData } from "@/types/api";
 import type { EmissionFactor } from "@/types/domain";
@@ -13,6 +14,8 @@ export type ReportView = {
   totals: { scope1: string; scope2: string; total: string };
   bySite: { siteName: string; scope1: string; scope2: string; total: string }[];
   byCategory: { label: string; scope: string; quantity: string; tCO2e: string }[];
+  /** Totals-only when the paragraph is the template fallback, or when no narrative is available. */
+  narrative: { text: string; isTotalsOnly: boolean };
   factors: {
     id: string;
     version: string;
@@ -40,8 +43,6 @@ function toFactorView(f: EmissionFactor): ReportView["factors"][number] {
   };
 }
 
-// `narrative` is unused until the narrative slice.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function toReportView(report: ReportData, narrative: NarrativeResponse | null): ReportView {
   return {
     companyName: report.company.name,
@@ -63,6 +64,9 @@ export function toReportView(report: ReportData, narrative: NarrativeResponse | 
       quantity: `${c.quantity.toLocaleString("en-GB")} ${c.unit}`,
       tCO2e: formatTonnes(c.tCO2e),
     })),
+    narrative: narrative
+      ? { text: narrative.paragraph, isTotalsOnly: narrative.source === "fallback" }
+      : { text: fallbackNarrative(report), isTotalsOnly: true },
     factors: report.factorsUsed.map(toFactorView),
   };
 }
