@@ -105,7 +105,6 @@ Findings from the run: G2 sees only document type, supplier, quantity and unit, 
 - **Claude Code** (Anthropic): planning, code generation, research and review.
 - **Google AI Studio**: model selection and prompt testing.
 - **Gemini API** (`gemini-3.5-flash-lite`): the product's own AI features (G1–G4).
-- _TODO: add any others used._
 
 ## Setup
 
